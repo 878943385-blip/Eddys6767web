@@ -271,8 +271,9 @@
     m.boom = true;
     m.ping = 0;
     explode(m.x, m.y, 1);
-    G.shake = Math.max(G.shake, 1);
-    G.flash = 0.75;
+    /* 自己踩雷才给全屏红闪和强震，队友炸就轻一点，别糊住画面 */
+    G.shake = Math.max(G.shake, p.you ? 1 : 0.5);
+    G.flash = Math.max(G.flash, p.you ? 0.75 : 0.3);
 
     const dx = p.x - m.x, dy = p.y - m.y;
     const d = Math.hypot(dx, dy) || 1;
@@ -770,12 +771,13 @@
     for (let wy = Math.floor(G.camY / 320) * 320; wy < G.camY + G.viewH + 320; wy += 320) {
       const py = sy(wy);
       const pulse = 0.55 + 0.45 * Math.sin(G.t * 2 + wy * 0.01);
-      c.fillStyle = 'rgba(255,80,64,' + (0.16 * pulse) + ')';
-      c.beginPath(); c.arc(lx - 14 * s, py, 22 * s, 0, TAU); c.fill();
-      c.beginPath(); c.arc(rx + 14 * s, py, 22 * s, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(255,110,92,' + (0.5 + 0.4 * pulse) + ')';
-      c.beginPath(); c.arc(lx - 14 * s, py, 4.4 * s, 0, TAU); c.fill();
-      c.beginPath(); c.arc(rx + 14 * s, py, 4.4 * s, 0, TAU); c.fill();
+      /* 墙上的琥珀色警示灯（刻意和地雷的红点区分开） */
+      c.fillStyle = 'rgba(255,176,88,' + (0.12 * pulse) + ')';
+      c.beginPath(); c.arc(lx - 14 * s, py, 18 * s, 0, TAU); c.fill();
+      c.beginPath(); c.arc(rx + 14 * s, py, 18 * s, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,196,120,' + (0.35 + 0.35 * pulse) + ')';
+      c.beginPath(); c.arc(lx - 14 * s, py, 3.2 * s, 0, TAU); c.fill();
+      c.beginPath(); c.arc(rx + 14 * s, py, 3.2 * s, 0, TAU); c.fill();
     }
 
     /* 墙外的桁架与管道，免得两侧一片死黑 */
@@ -1096,10 +1098,10 @@
       c.setLineDash([]);
 
       if (p.charge > 0.9) {
-        const a0 = G.t * 2.6;
+        const a0 = G.t * 2.6 + (p.you ? 0 : 1.6);
         const gg = c.createRadialGradient(px, py, rr * 0.1, px, py, rr);
         gg.addColorStop(0, 'rgba(120,236,206,0)');
-        gg.addColorStop(1, 'rgba(120,236,206,.22)');
+        gg.addColorStop(1, p.you ? 'rgba(120,236,206,.22)' : 'rgba(190,205,235,.10)');
         c.fillStyle = gg;
         c.beginPath();
         c.moveTo(px, py);
@@ -1282,8 +1284,8 @@
     const gap = G.harvY - p.y;
     if (gap > 980) return;
     const a = clamp(1 - gap / 980, 0, 1);
-    const w = 186, hgt = 30;
-    const x = (G.W - w) / 2, y = G.H - 54;
+    const w = 176, hgt = 28;
+    const x = (G.W - w) / 2, y = G.H - 38;
 
     c.save();
     c.globalAlpha = 0.18 + 0.82 * a;
@@ -1299,7 +1301,7 @@
     c.fillStyle = 'rgba(255, 206, 196, .96)';
     c.font = '900 11.5px system-ui, -apple-system, sans-serif';
     c.textAlign = 'center';
-    c.fillText('⚠ 滚筒还有 ' + Math.max(0, Math.round(gap / 10)) + ' 米', G.W / 2, y + 19.5);
+    c.fillText('⚠ 滚筒还有 ' + Math.max(0, Math.round(gap / 10)) + ' 米', G.W / 2, y + 18);
     c.textAlign = 'left';
     c.restore();
   }
