@@ -16,6 +16,8 @@
   const K_TOKEN = 'sq6767.token';
   const K_USERS = 'sq6767.users';
   const K_LAST = 'sq6767.lastName';
+  const K_OLD = 'sq6767.accounts';   /* 早期版本用的键，登录时自动迁移过来 */
+  const K_MIG = 'sq6767.migrated';
   const PASS_MIN = 4;
 
   let token = '';
@@ -93,6 +95,43 @@
     return 'f' + h.toString(16).padStart(8, '0');
   }
 
+  /* 旧版算法：sha256('sq6767|' + 密码) 取前 40 位 */
+  async function legacyHash(pass) {
+    try {
+      if (global.crypto && crypto.subtle && crypto.subtle.digest) {
+        const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sq6767|' + pass));
+        return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  /* 把早期版本的 sq6767.accounts 迁到新结构，老账号照样能登 */
+  function migrateOld() {
+    try {
+      if (localStorage.getItem(K_MIG)) return;
+      const raw = localStorage.getItem(K_OLD);
+      if (raw) {
+        const old = JSON.parse(raw) || {};
+        const users = readUsers();
+        let changed = false;
+        Object.keys(old).forEach(function (nm) {
+          const key = nm.toLowerCase();
+          if (users[key]) return;
+          const o = old[nm] || {};
+          users[key] = {
+            id: newId(), name: o.name || nm, salt: '', hash: '',
+            legacy: o.hash || '', look: o.look || null,
+            created: o.created || Date.now()
+          };
+          changed = true;
+        });
+        if (changed) writeUsers(users);
+      }
+      localStorage.setItem(K_MIG, '1');
+    } catch (e) { /* ignore */ }
+  }
+
   function userByToken(t) {
     if (!t || t.indexOf('local.') !== 0) return null;
     const id = t.split('.')[1];
@@ -123,8 +162,20 @@
     const users = readUsers();
     const u = users[key];
     if (!u) throw fail('no_user', '没这个账号');
-    const h = await hashPass(pass, u.salt || '');
-    if (h !== u.hash) throw fail('bad_pass', '密码不对');
+
+    let ok = false;
+    if (u.legacy) {
+      ok = (await legacyHash(pass)) === u.legacy;
+      if (ok) {                       /* 老账号登录成功就顺手升级成新格式 */
+        u.salt = newSalt();
+        u.hash = await hashPass(pass, u.salt);
+        delete u.legacy;
+      }
+    } else {
+      ok = (await hashPass(pass, u.salt || '')) === u.hash;
+    }
+    if (!ok) throw fail('bad_pass', '密码不对');
+
     u.seen = Date.now();
     writeUsers(users);
     try { localStorage.setItem(K_LAST, u.name); } catch (e) {}
@@ -151,6 +202,7 @@
   function detect() {
     if (readyP) return readyP;
     readyP = (async function () {
+      migrateOld();
       try {
         const d = await post('/api/health', {}, 1600);
         if (d && (d.ok || d.storage || d.users != null)) {
