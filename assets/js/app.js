@@ -219,7 +219,11 @@
 
     updateHUD();
     if (ok) {
-      setTimeout(function () { toast('你已进入广场 · 账号已存进服务器'); }, 1200);
+      setTimeout(function () {
+        toast(API.mode === 'server'
+          ? '你已进入广场 · 账号已存进服务器'
+          : '欢迎，' + acc.name + ' · 账号已存在这台设备上');
+      }, 1200);
     }
   }
 
@@ -445,6 +449,9 @@
       const btn = $('#enterBtn');
       btn.disabled = true;
 
+      /* 先确认这个账号该存在哪：服务器数据库，还是这台设备上 */
+      await API.ready();
+
       try {
         const res = await API.login(name, pass);
         API.setToken(res.token);
@@ -469,6 +476,7 @@
         btn.disabled = false;
         if (err.code === 'name_taken') return toast('这个名字已经有人用了');
         if (err.code === 'bad_pass') return toast('密码至少 ' + PASS_MIN + ' 位');
+        if (err.code === 'quota') return toast('浏览器存储满了，清一点空间再试');
         if (err.code === 'offline') return toast('连不上服务器，稍后再试');
         return toast('注册失败，稍后再试');
       }
@@ -509,19 +517,31 @@
       toast('已切换账号');
     });
 
-    /* 会话恢复：带着服务器发的 token 回到广场 */
-    if (API.hasToken()) {
-      API.me().then(function (d) {
-        if (!d || !d.user) throw new Error('no_user');
-        $('#nickInput').value = d.user.name;
-        enter({ id: d.user.id, name: d.user.name, look: d.user.look });
-        setTimeout(function () { toast('欢迎回来，' + d.user.name); }, 600);
-      }).catch(function () {
-        API.clearToken();
-      });
-    } else {
-      $('#switchAccount').hidden = true;
-    }
+    /* 会话恢复：上次登录过的直接回广场；没会话就把昵称填好，输密码就行 */
+    (async function () {
+      await API.ready();
+      const ses = $('#switchAccount');
+      if (API.hasToken()) {
+        try {
+          const d = await API.me();
+          if (!d || !d.user) throw new Error('no_user');
+          $('#nickInput').value = d.user.name;
+          enter({ id: d.user.id, name: d.user.name, look: d.user.look });
+          setTimeout(function () { toast('欢迎回来，' + d.user.name); }, 600);
+          return;
+        } catch (e) {
+          API.clearToken();
+        }
+      }
+      const ln = API.lastName();
+      if (ln) {
+        $('#nickInput').value = ln;
+        $('#loginHint').textContent = '上次是「' + ln + '」，输入密码继续。';
+        if (ses) ses.hidden = false;
+      } else if (ses) {
+        ses.hidden = true;
+      }
+    })();
   }
 
   if (document.readyState === 'loading') {

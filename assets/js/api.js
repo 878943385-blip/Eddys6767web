@@ -1,63 +1,227 @@
 /* =========================================================
-   api.js —— 真后端接口封装（账号、形象、同步、聊天）
-   默认同源；如果页面放在别处（如 GitHub Pages），
-   只要在 config.js 里把 PLAZA_API 指到后端地址即可。
+   api.js —— 账号层（两种存储，自动选）
+
+   1) 服务器模式：有后端（同源 /api 或 config.js 里指了地址）时，
+      账号存在服务器数据库里。
+   2) 本机模式：没有后端时（例如 GitHub Pages 纯静态托管），
+      账号存在浏览器 localStorage 里：昵称 + 密码（加盐哈希）+ 形象。
+      下次输入同样的昵称密码就能回来，形象和记录都还在。
+
+   对外接口完全一致，上层代码不用关心是哪一种。
    ========================================================= */
 (function (global) {
   'use strict';
 
   const BASE = String(global.PLAZA_API || '').replace(/\/+$/, '');
-  const KEY = 'sq6767.token';
-  let token = '';
+  const K_TOKEN = 'sq6767.token';
+  const K_USERS = 'sq6767.users';
+  const K_LAST = 'sq6767.lastName';
+  const PASS_MIN = 4;
 
-  try { token = localStorage.getItem(KEY) || ''; } catch (e) { token = ''; }
+  let token = '';
+  try { token = localStorage.getItem(K_TOKEN) || ''; } catch (e) { token = ''; }
+
+  let readyP = null;
+
+  function fail(code, msg) {
+    const e = new Error(msg || code);
+    e.code = code;
+    return e;
+  }
 
   function setToken(t) {
     token = t || '';
     try {
-      if (token) localStorage.setItem(KEY, token);
-      else localStorage.removeItem(KEY);
+      if (token) localStorage.setItem(K_TOKEN, token);
+      else localStorage.removeItem(K_TOKEN);
     } catch (e) { /* ignore */ }
   }
 
-  async function post(path, body) {
+  /* ---------------- 服务器模式 ---------------- */
+  async function post(path, body, timeout) {
     let res;
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), timeout || 8000) : null;
     try {
       res = await fetch(BASE + path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body || {})
+        body: JSON.stringify(body || {}),
+        signal: ctl ? ctl.signal : undefined
       });
     } catch (e) {
-      const err = new Error('offline');
-      err.code = 'offline';
-      throw err;
+      if (timer) clearTimeout(timer);
+      throw fail('offline', '连不上服务器');
     }
+    if (timer) clearTimeout(timer);
     let data = null;
     try { data = await res.json(); } catch (e) { data = null; }
     if (!res.ok) {
-      const err = new Error((data && data.error) || ('http_' + res.status));
-      err.code = (data && data.error) || 'http_' + res.status;
-      err.status = res.status;
-      throw err;
+      throw Object.assign(fail((data && data.error) || ('http_' + res.status)), { status: res.status });
     }
     return data || {};
   }
 
+  /* ---------------- 本机模式 ---------------- */
+  function readUsers() {
+    try {
+      const o = JSON.parse(localStorage.getItem(K_USERS) || '{}');
+      return o && typeof o === 'object' ? o : {};
+    } catch (e) { return {}; }
+  }
+  function writeUsers(o) {
+    try { localStorage.setItem(K_USERS, JSON.stringify(o)); }
+    catch (e) { throw fail('quota', '浏览器存储写不进去了'); }
+  }
+  function pub(u) { return { id: u.id, name: u.name, look: u.look || null }; }
+  function newId() { return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function newSalt() { return Math.random().toString(36).slice(2, 10); }
+
+  async function hashPass(pass, salt) {
+    const str = 'sq6767|' + salt + '|' + pass;
+    try {
+      if (global.crypto && crypto.subtle && crypto.subtle.digest) {
+        const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (e) { /* http 或老浏览器 -> 降级 */ }
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
+    }
+    return 'f' + h.toString(16).padStart(8, '0');
+  }
+
+  function userByToken(t) {
+    if (!t || t.indexOf('local.') !== 0) return null;
+    const id = t.split('.')[1];
+    const users = readUsers();
+    for (const k in users) if (users[k] && users[k].id === id) return { key: k, user: users[k] };
+    return null;
+  }
+
+  async function localRegister(name, pass, look) {
+    const key = name.toLowerCase();
+    const users = readUsers();
+    if (users[key]) throw fail('name_taken', '这个名字已经有人用了');
+    if (!pass || pass.length < PASS_MIN) throw fail('bad_pass', '密码太短');
+    const salt = newSalt();
+    const u = {
+      id: newId(), name: name, salt: salt,
+      hash: await hashPass(pass, salt),
+      look: look || null, created: Date.now(), seen: Date.now()
+    };
+    users[key] = u;
+    writeUsers(users);
+    try { localStorage.setItem(K_LAST, name); } catch (e) {}
+    return { token: 'local.' + u.id + '.' + Date.now().toString(36), user: pub(u) };
+  }
+
+  async function localLogin(name, pass) {
+    const key = name.toLowerCase();
+    const users = readUsers();
+    const u = users[key];
+    if (!u) throw fail('no_user', '没这个账号');
+    const h = await hashPass(pass, u.salt || '');
+    if (h !== u.hash) throw fail('bad_pass', '密码不对');
+    u.seen = Date.now();
+    writeUsers(users);
+    try { localStorage.setItem(K_LAST, u.name); } catch (e) {}
+    return { token: 'local.' + u.id + '.' + Date.now().toString(36), user: pub(u) };
+  }
+
+  function localMe() {
+    const hit = userByToken(token);
+    if (!hit) throw fail('no_session', '登录状态失效');
+    return { id: hit.user.id, user: pub(hit.user) };
+  }
+
+  function localSaveLook(look) {
+    const hit = userByToken(token);
+    if (!hit) throw fail('no_session', '登录状态失效');
+    const users = readUsers();
+    if (!users[hit.key]) throw fail('no_session', '登录状态失效');
+    users[hit.key].look = look;
+    writeUsers(users);
+    return { ok: true, user: pub(users[hit.key]) };
+  }
+
+  /* ---------------- 探测：有没有后端 ---------------- */
+  function detect() {
+    if (readyP) return readyP;
+    readyP = (async function () {
+      try {
+        const d = await post('/api/health', {}, 1600);
+        if (d && (d.ok || d.storage || d.users != null)) {
+          API.mode = 'server';
+          return 'server';
+        }
+      } catch (e) { /* 404 / 501 / 断网 / file:// 都当没有后端 */ }
+      API.mode = 'local';
+      return 'local';
+    })();
+    return readyP;
+  }
+
+  /* ---------------- 对外 ---------------- */
   const API = {
     base: BASE,
+    mode: 'unknown',
+    passMin: PASS_MIN,
+
+    ready: detect,
     token() { return token; },
     hasToken() { return !!token; },
     setToken: setToken,
     clearToken() { setToken(''); },
+    lastName() {
+      try { return localStorage.getItem(K_LAST) || ''; } catch (e) { return ''; }
+    },
 
-    register(name, pass, look) { return post('/api/register', { name: name, pass: pass, look: look }); },
-    login(name, pass) { return post('/api/login', { name: name, pass: pass }); },
-    me() { return post('/api/me', { token: token }); },
-    saveLook(look) { return post('/api/look', { token: token, look: look }); },
-    chat(text) { return post('/api/chat', { token: token, text: text }); },
-    sync(payload) { return post('/api/sync', Object.assign({ token: token }, payload)); },
-    health() { return post('/api/health', {}); }
+    async register(name, pass, look) {
+      await API.ready();
+      if (API.mode === 'server') return post('/api/register', { name: name, pass: pass, look: look });
+      return localRegister(name, pass, look);
+    },
+
+    async login(name, pass) {
+      await API.ready();
+      if (API.mode === 'server') return post('/api/login', { name: name, pass: pass });
+      return localLogin(name, pass);
+    },
+
+    async me() {
+      await API.ready();
+      if (API.mode === 'server') return post('/api/me', { token: token });
+      return localMe();
+    },
+
+    async saveLook(look) {
+      await API.ready();
+      if (API.mode === 'server') return post('/api/look', { token: token, look: look });
+      return localSaveLook(look);
+    },
+
+    async chat(text) {
+      await API.ready();
+      if (API.mode === 'server') return post('/api/chat', { token: token, text: text });
+      return { ok: true };
+    },
+
+    async sync(payload) {
+      await API.ready();
+      if (API.mode === 'server') return post('/api/sync', Object.assign({ token: token }, payload));
+      return { ok: true };
+    },
+
+    health() { return post('/api/health', {}); },
+
+    /* 本机模式下的账号清单（登录页做提示用） */
+    localNames() {
+      const users = readUsers();
+      return Object.keys(users).map((k) => users[k].name);
+    }
   };
 
   global.API = API;

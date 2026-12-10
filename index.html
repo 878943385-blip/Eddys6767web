@@ -1,104 +1,104 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#ffe3ee" />
-<meta name="description" content="6767 小广场 —— 一个停在同一幕里的四季小镇，登录后你的小人就站在场景里，可以跑、可以跳、可以和大家聊天。" />
+<html lang="zh-CN" data-page-node-id="uIVOxaj9GyRuT5HvoA4L8A">
+<head data-page-node-id="7GSO3TjORwJcSTfVm1P0Zy">
+<meta charset="utf-8" data-page-node-id="NQo10NkhKtbP0bpOAetDDN" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" data-page-node-id="JjuP8o1f33Budp246IPUwo" />
+<meta name="theme-color" content="#ffe3ee" data-page-node-id="WMY6PnO7CGvCD4QrTdRKwn" />
+<meta name="description" content="6767 小广场 —— 一个停在同一幕里的四季小镇，登录后你的小人就站在场景里，可以跑、可以跳、可以和大家聊天。" data-page-node-id="lEAXKCh12pEmKmwBYBXVFt" />
 <title>6767 小广场 · 四季小镇</title>
-<link rel="stylesheet" href="assets/css/app.css?v=5" />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
+<link rel="stylesheet" href="assets/css/app.css?v=6" data-page-node-id="kQBoHYOtnmN1lCfizDZpcV" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' data-page-node-id="zUzgjvuyyCot8VVmsULtH5"><text y='.9em' font-size='90' data-page-node-id="3G02aw7GGKTtUZrT8FY3R9">🌸</text></svg>" />
 </head>
-<body>
-<canvas id="stage"></canvas>
+<body data-page-node-id="HtFIbJFlnU1jzTLHQoTInf">
+<canvas id="stage" data-page-node-id="tqPhtHIbjUs2HHC7jPC0MR"></canvas>
 
 <!-- ============ 登录 ============ -->
-<section id="login" class="screen">
-  <div class="card login-card">
-    <div class="brand">
-      <div class="brand-badge">6767</div>
-      <h1>小广场</h1>
-      <p class="brand-sub">一个停在同一幕里的四季小镇<br />进来，你的小人就站在这里</p>
+<section id="login" class="screen" data-page-node-id="DJnWmJ90XHTxKNPV2kaFJc">
+  <div class="card login-card" data-page-node-id="MZrwjjbXmJEYrQTDebH5hH">
+    <div class="brand" data-page-node-id="Xlgb8ZvJMicaOBQpsD3IfJ">
+      <div class="brand-badge" data-page-node-id="lBPJ7R57OK8N3lCXLQ3M5a">6767</div>
+      <h1 data-page-node-id="eZBI6vCfFrF2JZWrrK5Xk5">小广场</h1>
+      <p class="brand-sub" data-page-node-id="Ty5YUi44MXlgCS7voXycol">一个停在同一幕里的四季小镇<br  data-page-node-id="eMP43BaDdy4Ag0gc56gEJK"/>进来，你的小人就站在这里</p>
     </div>
-    <form id="loginForm" autocomplete="off">
-      <label class="field">
-        <span>昵称</span>
-        <input id="nickInput" maxlength="10" placeholder="给自己起个名字" required />
+    <form id="loginForm" autocomplete="off" data-page-node-id="sSfzFIBmdSxqmtK7de8CWO">
+      <label class="field" data-page-node-id="WCClvh5rMLIHiBoojkawVj">
+        <span data-page-node-id="7RP92sFeoJZiCMVPGvxBZB">昵称</span>
+        <input id="nickInput" maxlength="10" placeholder="给自己起个名字" required data-page-node-id="P7GgDcBVrtcWuwrlo7CtPg" />
       </label>
-      <label class="field">
-        <span>密码</span>
-        <input id="passInput" type="password" maxlength="32" placeholder="第一次进来就是注册" required />
+      <label class="field" data-page-node-id="iHcB2JDcVSFc5OwvIruG9b">
+        <span data-page-node-id="3F1NYEfitFC08WJsJLQlTa">密码</span>
+        <input id="passInput" type="password" maxlength="32" placeholder="第一次进来就是注册" required data-page-node-id="GC9OaJtX45FN8mM7zXzaeC" />
       </label>
-      <button class="btn btn-primary btn-block" type="submit" id="enterBtn">进入广场</button>
+      <button class="btn btn-primary btn-block" type="submit" id="enterBtn" data-page-node-id="wpsKXZiJwuqODpwhbMP3m7">进入广场</button>
     </form>
-    <p class="tiny" id="loginHint">密码只保存在这台设备上，用来区分不同的小人。</p>
-    <button class="link-btn" id="switchAccount" hidden>换个账号登录</button>
+    <p class="tiny" id="loginHint" data-page-node-id="ou2Xff1xGH5NpYcL0RAGJ3">账号保存在这台设备上：下次输入同样的昵称和密码就能回来，形象和记录都还在。</p>
+    <button class="link-btn" id="switchAccount" hidden data-page-node-id="qBsFaB9QxZ9Fehy7Hl6wo1">换个账号登录</button>
   </div>
 </section>
 
 <!-- ============ 形象编辑 ============ -->
-<section id="editor" class="screen hidden">
-  <div class="card editor-card">
-    <div class="editor-head">
-      <h2>打造你的小人</h2>
-      <p class="tiny">选好之后可以随时点左上角「改形象」回来</p>
+<section id="editor" class="screen hidden" data-page-node-id="NAzaAjc7oMLG1BFJuvmfA0">
+  <div class="card editor-card" data-page-node-id="zhccM2gP4DLoGHYXeVYPwz">
+    <div class="editor-head" data-page-node-id="le2zX8CtOApmITP7UfRgEM">
+      <h2 data-page-node-id="hXHimLpAyeUCFBomljWoYF">打造你的小人</h2>
+      <p class="tiny" data-page-node-id="wZoB4bzGrBko0rLGDEoobS">选好之后可以随时点左上角「改形象」回来</p>
     </div>
-    <div class="editor-body">
-      <div class="preview-wrap">
-        <canvas id="preview" width="200" height="240"></canvas>
-        <div class="preview-name" id="previewName">你</div>
+    <div class="editor-body" data-page-node-id="uBN1Lb3qToiNSL0ARZJZiX">
+      <div class="preview-wrap" data-page-node-id="lHpVC3pnGZkCFzVMHDwxPj">
+        <canvas id="preview" width="200" height="240" data-page-node-id="NrtqtsbTgry68yvqdrMB5H"></canvas>
+        <div class="preview-name" id="previewName" data-page-node-id="zGCukGnS7H5WkoIXeDbWhI">你</div>
       </div>
-      <div class="options" id="options"></div>
+      <div class="options" id="options" data-page-node-id="NTTOqyBQgkZTGCzMrkTcmW"></div>
     </div>
-    <div class="editor-actions">
-      <button class="btn" id="randomLook">随机一下</button>
-      <button class="btn btn-primary" id="saveLook">就它了</button>
+    <div class="editor-actions" data-page-node-id="LbOvXlORJy2xMxqiImALA4">
+      <button class="btn" id="randomLook" data-page-node-id="XBingZYp3rtUFe6a94MVqJ">随机一下</button>
+      <button class="btn btn-primary" id="saveLook" data-page-node-id="UN95vxiJTfdB3EcbEg3DYu">就它了</button>
     </div>
   </div>
 </section>
 
 <!-- ============ HUD ============ -->
-<div id="hud" class="hidden">
-  <div class="hud-row hud-top">
-    <div class="hud-left">
-      <div class="chip chip-brand"><i class="dot"></i>6767 小广场</div>
-      <button class="chip chip-btn" id="seasonChip" title="点击切换季节">🌸 春天</button>
-      <button class="chip chip-btn" id="editLookBtn">改形象</button>
-      <button class="chip chip-btn" id="logoutBtn" title="回到登录页">退出</button>
+<div id="hud" class="hidden" data-page-node-id="vNsUUijVKDB30kUWjrqWRa">
+  <div class="hud-row hud-top" data-page-node-id="sHD1YSN5lEEEGwCFM5IjgL">
+    <div class="hud-left" data-page-node-id="1290q15pLLSOxxk6KNp8ez">
+      <div class="chip chip-brand" data-page-node-id="lzwRZi20HQsKgtzrxLfxZL"><i class="dot" data-page-node-id="xtRCp6984sLvsdIlU9PwyI"></i>6767 小广场</div>
+      <button class="chip chip-btn" id="seasonChip" title="点击切换季节" data-page-node-id="mE6kZK0R0UKUMWgC0kuPWX">🌸 春天</button>
+      <button class="chip chip-btn" id="editLookBtn" data-page-node-id="SVf0PH5T2aBiLQvsvYO73O">改形象</button>
+      <button class="chip chip-btn" id="logoutBtn" title="回到登录页" data-page-node-id="0Yz0dS5iY6S642yUsSKIfE">退出</button>
     </div>
-    <div class="hud-right">
-      <div class="chip" id="onlineChip">在线 1 人</div>
-      <div class="people" id="peopleList"></div>
+    <div class="hud-right" data-page-node-id="ggDIILhrGLBVdAOe50sDq8">
+      <div class="chip" id="onlineChip" data-page-node-id="9u8TuAWXCMEv13692XcDrQ">在线 1 人</div>
+      <div class="people" id="peopleList" data-page-node-id="nLLKtsZuJoCKdnw9QCoKIZ"></div>
     </div>
   </div>
 
-  <div class="hud-row hud-bottom">
-    <div class="hud-left chat-zone">
-      <div class="quick" id="quickChat"></div>
-      <form class="chatbar" id="chatForm">
-        <input id="chatInput" maxlength="40" placeholder="说点什么…" autocomplete="off" />
-        <button class="btn btn-primary btn-send" type="submit">发送</button>
+  <div class="hud-row hud-bottom" data-page-node-id="wHk8Oy8Ljsllh67cR6cYNC">
+    <div class="hud-left chat-zone" data-page-node-id="YzUGEJ8DgHP6oDH8DJLEsQ">
+      <div class="quick" id="quickChat" data-page-node-id="mEfP1VHr7YB1RlGp1CiUsw"></div>
+      <form class="chatbar" id="chatForm" data-page-node-id="9dYJwrLFsTGtS9txPcJXdd">
+        <input id="chatInput" maxlength="40" placeholder="说点什么…" autocomplete="off" data-page-node-id="O29L9ohb8eTH9PluQwoEoc" />
+        <button class="btn btn-primary btn-send" type="submit" data-page-node-id="mcMWIEGxaXPHEvZC8bdTsY">发送</button>
       </form>
     </div>
-    <div class="hud-right">
-      <div class="hint" id="hint">A / D 移动 · 空格跳跃（可二段跳）</div>
-      <div class="pad" id="pad">
-        <button data-k="left" aria-label="左移">◀</button>
-        <button data-k="jump" class="pad-jump" aria-label="跳跃">跳</button>
-        <button data-k="right" aria-label="右移">▶</button>
+    <div class="hud-right" data-page-node-id="NB1VFqfMfUR9AUFNl1NuJn">
+      <div class="hint" id="hint" data-page-node-id="vUhy4cz6wJ28pbT0QCf6q5">A / D 移动 · 空格跳跃（可二段跳）</div>
+      <div class="pad" id="pad" data-page-node-id="ZPHwQmFDZfsqxCDXebeq9s">
+        <button data-k="left" aria-label="左移" data-page-node-id="5BKgpUJZ4ZCaq9gq2z0iMi">◀</button>
+        <button data-k="jump" class="pad-jump" aria-label="跳跃" data-page-node-id="udYIK4dHoHevzlDCjPkUFW">跳</button>
+        <button data-k="right" aria-label="右移" data-page-node-id="bsjO4sk9JJqciE65BF8Tyn">▶</button>
       </div>
     </div>
   </div>
 </div>
 
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" data-page-node-id="AeRWfc9ciixJmuLrOfUqmY"></div>
 
-<script src="assets/js/config.js?v=5"></script>
-  <script src="assets/js/avatar.js?v=5"></script>
-<script src="assets/js/scenery.js?v=5"></script>
-<script src="assets/js/actors.js?v=5"></script>
-<script src="assets/js/api.js?v=5"></script>
-  <script src="assets/js/net.js?v=5"></script>
-<script src="assets/js/app.js?v=5"></script>
+<script src="assets/js/config.js?v=6"></script>
+  <script src="assets/js/avatar.js?v=6"></script>
+<script src="assets/js/scenery.js?v=6"></script>
+<script src="assets/js/actors.js?v=6"></script>
+<script src="assets/js/api.js?v=6"></script>
+  <script src="assets/js/net.js?v=6"></script>
+<script src="assets/js/app.js?v=6"></script>
 </body>
 </html>
