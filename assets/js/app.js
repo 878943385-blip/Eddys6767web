@@ -7,14 +7,12 @@
   const A = window.Actors;
   const $ = (s) => document.querySelector(s);
 
-  const LS_ACC = 'sq6767.accounts';
-  const LS_SES = 'sq6767.session';
   const QUICK = ['你好呀', '一起跳！', '这里真好玩', '改天见'];
 
   const App = {
     canvas: null, ctx: null, DPR: 1, W: 0, H: 0, L: null,
     season: 'spring', seasonMode: 'auto', pal: null,
-    me: null, bots: [], remotes: new Map(),
+    me: null, remotes: new Map(),
     running: false, t: 0, lastDt: 0.016,
     account: null
   };
@@ -40,25 +38,8 @@
     return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
   }
 
-  /* ---------------- 账号（本机） ---------------- */
-  function loadAccounts() {
-    try { return JSON.parse(localStorage.getItem(LS_ACC) || '{}') || {}; } catch (e) { return {}; }
-  }
-  function saveAccounts(o) {
-    try { localStorage.setItem(LS_ACC, JSON.stringify(o)); } catch (e) {}
-  }
-  async function hashPass(s) {
-    const str = 'sq6767|' + s;
-    try {
-      const buf = new TextEncoder().encode(str);
-      const d = await crypto.subtle.digest('SHA-256', buf);
-      return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
-    } catch (e) {
-      let h = 5381;
-      for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
-      return 'f' + h.toString(16);
-    }
-  }
+  /* ---------------- 账号（真后端） ---------------- */
+  const PASS_MIN = 4;
 
   /* ---------------- 画布 ---------------- */
   function resize() {
@@ -74,7 +55,6 @@
     App.L = SC.layout(App.W, App.H);
 
     if (App.me) App.me.resize(App.L);
-    App.bots.forEach((b) => b.resize(App.L));
     App.remotes.forEach((r) => r.resize(App.L));
     if (App.pal) SC.resetParticles(App.L, App.pal);
   }
@@ -179,12 +159,8 @@
 
   function saveLookToAccount(look) {
     if (!App.account) return;
-    const accs = loadAccounts();
-    if (accs[App.account.name]) {
-      accs[App.account.name].look = look;
-      saveAccounts(accs);
-    }
     App.account.look = look;
+    if (window.API) API.saveLook(look).catch(function () {});
   }
 
   /* ---------------- 进入广场 ---------------- */
@@ -194,9 +170,8 @@
     const look = AV.norm(acc.look);
 
     App.me = new A.Actor({ id: NET.id, name: acc.name, look: look, isLocal: true, kind: 'me' });
-    App.me.place(App.L, 0.5);
+    App.me.place(App.L, 0.3 + Math.random() * 0.4);
 
-    App.bots = A.createBots(App.L, 6);
     App.remotes.clear();
 
     $('#login').classList.add('hidden');
@@ -209,28 +184,42 @@
     }
 
     const ok = NET.init({ name: acc.name, look: look });
-    NET.on('hello', function (m) { ensureRemote(m); });
+
     NET.on('pos', function (m) {
       const r = ensureRemote(m);
       r.applyRemote(m.x, m.y, m.vx, m.facing, m.g);
+      r.name = m.name || r.name;
+      if (m.look) r.look = AV.norm(m.look);
       r.lastSeen = Date.now();
     });
     NET.on('chat', function (m) {
-      const r = ensureRemote(m);
-      r.say(m.text, 6);
+      /* 只让真实在场的人的头上有气泡 */
+      let r = null;
+      App.remotes.forEach(function (x) { if (x.name === m.name) r = x; });
+      if (r) r.say(m.text, 6);
     });
-    NET.on('look', function (m) {
-      const r = ensureRemote(m);
-      r.look = AV.norm(m.look);
+    NET.on('mylook', function (look) {
+      if (!App.me) return;
+      const l = AV.norm(look);
+      if (JSON.stringify(l) !== JSON.stringify(App.me.look)) App.me.look = l;
     });
-    NET.on('bye', function (m) {
-      App.remotes.delete(m.id);
-      updateHUD();
+    NET.on('offline', function () {
+      toast('连不上服务器，正在重试…');
+    });
+    NET.on('lost', function () {
+      toast('登录状态失效，请重新登录');
+      setTimeout(function () { location.reload(); }, 1500);
+    });
+    NET.on('tick', function (m) {
+      if (m.online && m.online !== App.onlineShown) {
+        App.onlineShown = m.online;
+        updateHUD();
+      }
     });
 
     updateHUD();
     if (ok) {
-      setTimeout(function () { toast('多开一个标签页，就能看见另一个你'); }, 1400);
+      setTimeout(function () { toast('你已进入广场 · 账号已存进服务器'); }, 1200);
     }
   }
 
@@ -243,7 +232,6 @@
       r.y = m.y != null ? m.y : App.L.groundY - r.h;
       r.lastSeen = Date.now();
       App.remotes.set(m.id, r);
-      r.say('我也在这儿～', 3.5);
       updateHUD();
     }
     return r;
@@ -252,8 +240,12 @@
   /* ---------------- HUD ---------------- */
   function updateHUD() {
     if (!App.me) return;
-    const all = [App.me].concat(App.bots, Array.from(App.remotes.values()));
+    const all = [App.me].concat(Array.from(App.remotes.values()));
     $('#onlineChip').textContent = '在线 ' + all.length + ' 人';
+    if (all.length === 1) {
+      $('#peopleList').innerHTML = '<span class="person empty">广场上还没别人</span>';
+      return;
+    }
     $('#peopleList').innerHTML = all.slice(0, 10).map(function (a) {
       const c = AV.OUTFITS[AV.norm(a.look).outfit];
       return '<span class="person' + (a.isLocal ? ' me' : '') + '"><i style="background:' + c + '"></i>' + esc(a.name) + '</span>';
@@ -283,18 +275,6 @@
     NET.sendChat(text);
     const inp = $('#chatInput');
     if (inp) { inp.value = ''; inp.blur(); }
-
-    if (App.bots.length && Math.random() < 0.9) {
-      const b = App.bots[Math.floor(Math.random() * App.bots.length)];
-      const delay = 800 + Math.random() * 900;
-      setTimeout(function () {
-        if (!App.me) return;
-        b.say(A.REPLY_LINES[Math.floor(Math.random() * A.REPLY_LINES.length)], 4.5);
-        b.goalX = App.me.x;
-        b.thinkT = 0.05;
-        b.jumpAsk = Math.random() < 0.4;
-      }, delay);
-    }
   }
 
   /* ---------------- 输入 ---------------- */
@@ -344,19 +324,6 @@
 
     if (App.me) App.me.step(dt, App.L, ctl);
 
-    for (let i = 0; i < App.bots.length; i++) {
-      const b = App.bots[i];
-      const c = b.botControls(dt, App.L);
-      c.onBlock = onBlockHit;
-      c.onBounce = onBounce;
-      b.step(dt, App.L, c);
-      b.chatT -= dt;
-      if (b.chatT <= 0) {
-        b.chatT = 9 + Math.random() * 17;
-        if (Math.random() < 0.78) b.say(A.randomLine(App.season), 5);
-      }
-    }
-
     App.remotes.forEach(function (r) { r.smooth(dt); });
 
     SC.updateParticles(App.L, App.pal, dt);
@@ -387,7 +354,6 @@
 
     const list = [];
     if (App.me) list.push(App.me);
-    for (let i = 0; i < App.bots.length; i++) list.push(App.bots[i]);
     App.remotes.forEach(function (r) { list.push(r); });
     list.sort(function (a, b) { return (a.y + a.h) - (b.y + b.h); });
     for (let i = 0; i < list.length; i++) list[i].draw(App.ctx, App.L);
@@ -454,8 +420,8 @@
     const logout = $('#logoutBtn');
     if (logout) {
       logout.addEventListener('click', function () {
-        try { localStorage.removeItem(LS_SES); } catch (e) {}
-        NET.send({ type: 'bye' });
+        try { API.clearToken(); } catch (e) {}
+        NET.stop();
         location.reload();
       });
     }
@@ -467,54 +433,52 @@
       if (s !== App.season) { setSeason(s, 'auto'); toast('季节变了：' + SC.PALETTES[s].name); }
     }, 30000);
 
-    /* 登录表单 */
+    /* 登录表单：先尝试登录，没这个账号就直接注册（同样落库） */
     $('#loginForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       const name = ($('#nickInput').value || '').trim();
       const pass = $('#passInput').value || '';
       if (!name) return toast('先给自己起个名字吧');
       if (name.length > 10) return toast('名字有点长，10 个字以内');
-      if (!pass) return toast('密码不能空着');
+      if (pass.length < PASS_MIN) return toast('密码至少 ' + PASS_MIN + ' 位');
 
       const btn = $('#enterBtn');
       btn.disabled = true;
-      const accs = loadAccounts();
-      const h = await hashPass(pass);
-      const existing = accs[name];
 
-      if (existing) {
-        if (existing.hash !== h) {
-          btn.disabled = false;
-          return toast('密码不对哦，再想想');
-        }
-        try { localStorage.setItem(LS_SES, name); } catch (err) {}
+      try {
+        const res = await API.login(name, pass);
+        API.setToken(res.token);
         btn.disabled = false;
-        if (existing.look) enter(existing);
-        else openEditor(AV.randomLook(), function (look) {
-          existing.look = look;
-          accs[name] = existing;
-          saveAccounts(accs);
-          enter(existing);
-        });
+        enter({ id: res.user.id, name: res.user.name, look: res.user.look });
         return;
+      } catch (err) {
+        if (err.code !== 'no_user') {
+          btn.disabled = false;
+          if (err.code === 'bad_pass') return toast('密码不对哦，再想想');
+          if (err.code === 'offline') return toast('连不上服务器，稍后再试');
+          return toast('登录失败，稍后再试');
+        }
       }
 
-      const dup = Object.keys(accs).some(function (k) { return k.toLowerCase() === name.toLowerCase(); });
-      if (dup) {
+      /* 没有这个账号 -> 注册 */
+      const look = AV.randomLook();
+      let res;
+      try {
+        res = await API.register(name, pass, look);
+      } catch (err) {
         btn.disabled = false;
-        return toast('这个名字已经有人用了');
+        if (err.code === 'name_taken') return toast('这个名字已经有人用了');
+        if (err.code === 'bad_pass') return toast('密码至少 ' + PASS_MIN + ' 位');
+        if (err.code === 'offline') return toast('连不上服务器，稍后再试');
+        return toast('注册失败，稍后再试');
       }
 
-      const acc = { name: name, hash: h, look: AV.randomLook(), created: Date.now() };
-      try { localStorage.setItem(LS_SES, name); } catch (err) {}
+      API.setToken(res.token);
       btn.disabled = false;
-      toast('欢迎新邻居，先捏个小人');
-      openEditor(acc.look, function (look) {
-        acc.look = look;
-        const a2 = loadAccounts();
-        a2[name] = acc;
-        saveAccounts(a2);
-        enter(acc);
+      toast('账号已创建，先捏个小人');
+      openEditor(res.user.look || look, function (look2) {
+        API.saveLook(look2).catch(function () {});
+        enter({ id: res.user.id, name: res.user.name, look: look2 });
       });
     });
 
@@ -539,25 +503,24 @@
 
     /* 换个账号 */
     $('#switchAccount').addEventListener('click', function () {
-      try { localStorage.removeItem(LS_SES); } catch (e) {}
+      API.clearToken();
       $('#passInput').value = '';
       $('#passInput').focus();
+      toast('已切换账号');
     });
 
-    /* 会话恢复 */
-    let ses = null;
-    try { ses = localStorage.getItem(LS_SES); } catch (e) {}
-    const accs = loadAccounts();
-    if (ses && accs[ses] && accs[ses].look) {
-      $('#nickInput').value = ses;
-      enter(accs[ses]);
-      setTimeout(function () { toast('欢迎回来，' + ses); }, 600);
+    /* 会话恢复：带着服务器发的 token 回到广场 */
+    if (API.hasToken()) {
+      API.me().then(function (d) {
+        if (!d || !d.user) throw new Error('no_user');
+        $('#nickInput').value = d.user.name;
+        enter({ id: d.user.id, name: d.user.name, look: d.user.look });
+        setTimeout(function () { toast('欢迎回来，' + d.user.name); }, 600);
+      }).catch(function () {
+        API.clearToken();
+      });
     } else {
-      $('#switchAccount').hidden = !ses;
-      if (ses) {
-        $('#nickInput').value = ses;
-        $('#loginHint').textContent = '上次是「' + ses + '」，输入密码继续。';
-      }
+      $('#switchAccount').hidden = true;
     }
   }
 

@@ -1,23 +1,11 @@
 /* =========================================================
-   actors.js —— 角色、物理、平台碰撞、AI 邻居
+   actors.js —— 角色、物理、平台碰撞
    ========================================================= */
 (function (global) {
   'use strict';
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-
-  const BOT_NAMES = ['阿桃', '小满', '柿子', '雪花', '布丁', '阿木'];
-
-  const CHAT_LINES = {
-    common: ['今天的风好舒服～', '谁在跳？我也想玩', '在这儿待着就不想走了', '有人在吗？', '我跳上去啦！', '这棵树真好看', '刚来，大家好', '有人一起跳吗'],
-    spring: ['樱花瓣落我头上了', '春天就该坐这儿发呆', '花开了欸'],
-    summer: ['萤火虫出来了', '好热…想喝冰的', '夏天的风是甜的'],
-    autumn: ['叶子掉得好快', '秋天最适合翻跟头', '这地儿像橘子味的'],
-    winter: ['下雪啦！', '手好冷，但不想走', '踩雪的声音好好听']
-  };
-
-  const REPLY_LINES = ['嘿！', '你说得对～', '哈哈哈哈', '我也这么觉得', '（挥挥手）', '一起跳一个？', '欢迎欢迎', '嗯嗯，我在听'];
 
   class Actor {
     constructor(o) {
@@ -42,11 +30,6 @@
 
       /* 远程插值目标 */
       this.tx = null; this.ty = null; this.tvx = 0;
-
-      /* bot AI */
-      this.goalX = this.x;
-      this.thinkT = rand(0.5, 2.5);
-      this.jumpAsk = false;
     }
 
     resize(L) {
@@ -167,38 +150,6 @@
       if (this.bubble && performance.now() > this.bubble.until) this.bubble = null;
     }
 
-    /* -------- AI 邻居 -------- */
-    think(dt, L) {
-      this.thinkT -= dt;
-      if (this.thinkT > 0) return;
-      this.thinkT = rand(1.8, 4.6);
-      const r = Math.random();
-
-      if (r < 0.34) {
-        /* 上平台看看 */
-        const p = L.platforms[Math.floor(Math.random() * L.platforms.length)];
-        this.goalX = p.x + p.w / 2;
-        this.jumpAsk = true;
-      } else if (r < 0.82) {
-        this.goalX = clamp(this.x + rand(-0.22, 0.22) * L.W, 20, L.W - 40);
-      } else {
-        this.goalX = this.x; /* 发呆 */
-      }
-    }
-
-    botControls(dt, L) {
-      this.think(dt, L);
-      const dx = this.goalX - this.cx;
-      const ctl = { left: false, right: false, jumpPressed: false };
-      if (Math.abs(dx) > 22) {
-        if (dx > 0) ctl.right = true; else ctl.left = true;
-      }
-      this.jumpAsk = false;
-      if (this.onGround && Math.abs(dx) > 40 && Math.random() < dt * 0.55) this.jumpAsk = true;
-      if (this.jumpAsk) { ctl.jumpPressed = true; this.jumpAsk = false; }
-      return ctl;
-    }
-
     /* -------- 远程平滑 -------- */
     applyRemote(x, y, vx, facing, onGround) {
       this.tx = x; this.ty = y; this.tvx = vx;
@@ -252,38 +203,5 @@
     }
   }
 
-  /* -------- 邻居生成 -------- */
-  function createBots(L, n) {
-    const out = [];
-    const total = n || BOT_NAMES.length;
-    for (let i = 0; i < total; i++) {
-      const b = new Actor({
-        id: 'bot-' + i,
-        name: BOT_NAMES[i % BOT_NAMES.length],
-        look: i === 0 ? { skin: 1, hair: 1, hairColor: 4, outfit: 2, acc: 3 } : AV.randomLook(),
-        kind: 'bot'
-      });
-      b.place(L, 0.12 + (i / total) * 0.76);
-      b.thinking = rand(1, 5);
-      b.chatT = rand(6, 18);
-      out.push(b);
-    }
-    return out;
-  }
-
-  const recent = [];
-  function randomLine(season) {
-    const pooled = CHAT_LINES.common.concat(CHAT_LINES[season] || []);
-    for (let t = 0; t < 8; t++) {
-      const line = pooled[Math.floor(Math.random() * pooled.length)];
-      if (recent.indexOf(line) === -1) {
-        recent.push(line);
-        if (recent.length > 4) recent.shift();
-        return line;
-      }
-    }
-    return pooled[Math.floor(Math.random() * pooled.length)];
-  }
-
-  global.Actors = { Actor, createBots, randomLine, REPLY_LINES, BOT_NAMES, clamp, rand };
+  global.Actors = { Actor, clamp, rand };
 })(window);

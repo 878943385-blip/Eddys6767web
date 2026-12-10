@@ -257,6 +257,14 @@ html, body {
   display: inline-block;
 }
 .person.me { border-color: var(--pink); background: #fff0f4; }
+.person.empty {
+  padding: 3px 10px;
+  border-style: dashed;
+  border-color: rgba(61, 43, 32, .3);
+  background: rgba(255, 255, 255, .6);
+  color: rgba(61, 43, 32, .5);
+  font-weight: 700;
+}
 
 /* ---------- 聊天 ---------- */
 .chat-zone { gap: 8px; }

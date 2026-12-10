@@ -1,0 +1,14 @@
+{
+  "name": "6767-square",
+  "version": "1.0.0",
+  "private": true,
+  "description": "6767 小广场 —— 四季单屏聊天小镇（Node + SQLite 后端）",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
