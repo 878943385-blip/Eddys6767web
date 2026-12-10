@@ -202,7 +202,7 @@ html, body {
   box-shadow: 0 3px 0 rgba(61, 43, 32, .18);
   color: var(--ink);
 }
-.editor-actions { display: flex; gap: 10px; }
+.editor-actions { display: flex; gap: 10px; flex: 0 0 auto; }
 .editor-actions .btn { flex: 1; }
 
 /* ---------- HUD ---------- */
@@ -367,9 +367,119 @@ html, body {
   .pad { display: flex; gap: 7px; }
   .pad button { width: 50px; height: 47px; font-size: 16px; border-radius: 14px; }
   .pad .pad-jump { width: 56px; }
-  .chip { font-size: 11.5px; padding: 5px 10px; }
+  .chip { font-size: 10.5px; padding: 4px 9px; letter-spacing: 0; }
   .hud-row.hud-top { align-items: flex-start; }
 }
 @media (max-height: 460px) {
   .hint, .quick { display: none; }
+}
+
+/* ================= 金币 / 商城 ================= */
+.chip-coin {
+  background: #fff8e1;
+  border-color: #e8c05a;
+  color: #7a5312;
+  font-weight: 900;
+  letter-spacing: .5px;
+}
+
+.shop-card {
+  width: min(760px, 94vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shop-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin: 12px 0 10px;
+}
+.shop-coins {
+  font-weight: 900; font-size: 15px;
+  background: #fff8e1; border: 2.5px solid #e8c05a;
+  border-radius: 999px; padding: 3px 12px;
+  color: #7a5312; white-space: nowrap;
+}
+.shop-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.shop-body::-webkit-scrollbar { width: 8px; }
+.shop-body::-webkit-scrollbar-thumb { background: #e3cdbf; border-radius: 8px; }
+
+.shop-group { margin-bottom: 16px; }
+.shop-group-head { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 8px; }
+.shop-group-head b { font-size: 14px; letter-spacing: 1.5px; }
+.shop-group-head .tiny { margin: 0; }
+
+.goods-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
+  gap: 10px;
+}
+.goods {
+  position: relative;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fff, #fffaf5);
+  box-shadow: 0 3px 0 rgba(61, 43, 32, .14);
+  padding: 6px 8px 10px;
+  text-align: center;
+  transition: transform .08s, box-shadow .08s;
+}
+.goods:hover { transform: translateY(-2px); }
+.goods.wearing {
+  outline: 3px solid var(--pink);
+  outline-offset: 2px;
+  background: linear-gradient(180deg, #fff5f8, #fff);
+}
+.goods-cv { width: 100%; height: auto; display: block; }
+.goods-tag {
+  position: absolute; top: 6px; right: 6px;
+  font-size: 10px; font-weight: 900;
+  background: var(--pink); color: #fff;
+  padding: 2px 7px; border-radius: 999px;
+  letter-spacing: .5px;
+}
+.goods-name { font-weight: 900; font-size: 13px; margin-top: 0; }
+.goods-desc {
+  font-size: 11px; color: var(--ink-soft);
+  line-height: 1.32; margin: 3px 0 7px;
+  min-height: 29px;
+}
+.goods-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.goods-price { font-size: 12px; font-weight: 900; color: #8a6a1f; white-space: nowrap; }
+.goods-price.owned { color: #5aa870; }
+.btn.btn-tiny {
+  font-size: 12px; padding: 5px 11px;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 rgba(61, 43, 32, .18);
+  white-space: nowrap;
+}
+.btn.ghost { background: #fff; color: var(--ink-soft); box-shadow: 0 3px 0 rgba(61, 43, 32, .1); }
+
+/* 形象编辑里没买的会带锁 */
+.swatch.locked, .pill.locked { opacity: .45; }
+.swatch.locked { position: relative; }
+.swatch.locked::after {
+  content: '🔒';
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .chip-brand { display: none; }
+  .shop-card { padding: 16px 14px; }
+  .shop-bar { flex-wrap: wrap; gap: 4px; }
+  .shop-bar .tiny { font-size: 10.5px; }
+  .shop-body { max-height: none; }
+  .shop-card { max-height: 90vh; }
+  .goods-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .goods { padding: 4px 6px 8px; }
+  .goods-desc { min-height: 26px; font-size: 10.5px; }
+  .shop-btn-mobile { display: flex; }
 }

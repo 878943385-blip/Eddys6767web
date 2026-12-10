@@ -9,10 +9,23 @@
 
   const SKINS = ['#ffe0c7', '#f7c9a3', '#e5aa7c', '#c98a5e', '#9a6242'];
   const HAIR_COLORS = ['#3a2b23', '#5b3a29', '#8b5a2b', '#e0b463', '#ff9db2', '#7b86d8', '#4a4a55'];
-  const OUTFITS = ['#ff8fab', '#7fc8f8', '#ffd166', '#9ae6b4', '#c3a6ff', '#ffa26b', '#8ad5c8', '#f27b7b'];
+
+  /* 前 8 个是免费衣服，后 8 个是商城里的（价格见 shop.js） */
+  const OUTFITS = [
+    '#ff8fab', '#7fc8f8', '#ffd166', '#9ae6b4', '#c3a6ff', '#ffa26b', '#8ad5c8', '#f27b7b',
+    '#e0453f', '#fffdf7', '#6b5bd6', '#8fe1d1', '#ffcf8a', '#3f5c8f', '#a8c66c', '#ff6f91'
+  ];
+  const FREE_OUTFITS = 8;
 
   const HAIR_NAMES = ['短发', '双马尾', '丸子头', '卷卷头', '毛寸'];
-  const ACC_NAMES = ['不戴', '鸭舌帽', '毛线帽', '蝴蝶结', '小花', '耳机'];
+
+  /* 前 6 个免费，后面是商城里的 */
+  const ACC_NAMES = ['不戴', '鸭舌帽', '毛线帽', '蝴蝶结', '小花', '耳机', '圣诞帽', '墨镜', '围巾', '猫耳', '皇冠'];
+  const FREE_ACC = 6;
+
+  /* 商城里衣服/配饰的显示名 */
+  const OUTFIT_NAMES = ['樱花粉', '晴空蓝', '奶黄', '薄荷绿', '薰衣草', '蜜橘', '青瓷', '莓红',
+    '圣诞红', '雪白', '星空紫', '薄荷汽水', '蜜桃金', '夜航蓝', '抹茶', '莓果粉'];
 
   function hex2rgb(h) {
     h = h.replace('#', '');
@@ -36,7 +49,8 @@
   }
 
   const AV = {
-    SKINS, HAIR_COLORS, OUTFITS, HAIR_NAMES, ACC_NAMES, shade, rr,
+    SKINS, HAIR_COLORS, OUTFITS, HAIR_NAMES, ACC_NAMES, OUTFIT_NAMES,
+    FREE_OUTFITS, FREE_ACC, shade, rr,
 
     defaultLook() {
       return { skin: 0, hair: 0, hairColor: 0, outfit: 0, acc: 0 };
@@ -347,6 +361,78 @@
           c.beginPath(); c.arc(x, -44.5, 2.4, 0, Math.PI * 2);
           c.fillStyle = '#ff9db2'; c.fill();
         });
+      } else if (acc === 6) { /* 圣诞帽 */
+        c.beginPath();
+        c.moveTo(-15.4, -52.5);
+        c.quadraticCurveTo(-15, -70, 3, -75);
+        c.quadraticCurveTo(15, -78, 19, -67);
+        c.quadraticCurveTo(11, -70, 7.5, -57.5);
+        c.lineTo(-15.4, -52.5);
+        c.closePath();
+        c.fillStyle = '#e0453f'; c.fill(); c.stroke();
+        AV.rr(c, -16.6, -56.4, 33.2, 7.6, 3.8);
+        c.fillStyle = '#fffdf7'; c.fill(); c.stroke();
+        c.beginPath(); c.arc(19.6, -67.4, 4.7, 0, Math.PI * 2);
+        c.fillStyle = '#fffdf7'; c.fill(); c.stroke();
+      } else if (acc === 7) { /* 墨镜 */
+        c.fillStyle = '#2f2a35';
+        AV.rr(c, -12.8, -50.4, 10.6, 7.8, 3.4); c.fill(); c.stroke();
+        AV.rr(c, 2.2, -50.4, 10.6, 7.8, 3.4); c.fill(); c.stroke();
+        c.strokeStyle = '#2f2a35'; c.lineWidth = 2.2;
+        c.beginPath(); c.moveTo(-2.2, -47.4); c.lineTo(2.2, -47.4); c.stroke();
+        c.strokeStyle = INK; c.lineWidth = 2.6;
+        c.globalAlpha = 0.5;
+        c.fillStyle = '#fff';
+        AV.rr(c, -11.2, -49.2, 3.6, 2.2, 1.1); c.fill();
+        AV.rr(c, 3.8, -49.2, 3.6, 2.2, 1.1); c.fill();
+        c.globalAlpha = 1;
+      } else if (acc === 8) { /* 围巾 */
+        c.beginPath();
+        c.moveTo(5, -33);
+        c.quadraticCurveTo(13, -27, 11.6, -16.5);
+        c.lineTo(4.2, -17.6);
+        c.quadraticCurveTo(5, -26, 1, -31);
+        c.closePath();
+        c.fillStyle = '#f25c56'; c.fill(); c.stroke();
+        AV.rr(c, -14.6, -36.6, 29.2, 8.2, 4.1);
+        c.fillStyle = '#e0453f'; c.fill(); c.stroke();
+        c.strokeStyle = '#fffdf7'; c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(5.4, -16.6); c.lineTo(5, -12.8);
+        c.moveTo(9, -16.9); c.lineTo(9.4, -13.2);
+        c.stroke();
+        c.strokeStyle = INK; c.lineWidth = 2.6;
+      } else if (acc === 9) { /* 猫耳 */
+        [[-10.5, -1], [10.5, 1]].forEach(function (p) {
+          const x = p[0], dir = p[1];
+          c.beginPath();
+          c.moveTo(x - 6.8, -58.4);
+          c.lineTo(x + dir * 1.8, -71);
+          c.lineTo(x + 6.8, -58.4);
+          c.closePath();
+          c.fillStyle = '#5b4b45'; c.fill(); c.stroke();
+          c.beginPath();
+          c.moveTo(x - 3.4, -59.6);
+          c.lineTo(x + dir * 1, -66.6);
+          c.lineTo(x + 3.4, -59.6);
+          c.closePath();
+          c.fillStyle = '#ff9db2'; c.fill();
+        });
+      } else if (acc === 10) { /* 皇冠 */
+        c.beginPath();
+        c.moveTo(-12, -56);
+        c.lineTo(-12, -64);
+        c.lineTo(-6.4, -59.2);
+        c.lineTo(0, -69);
+        c.lineTo(6.4, -59.2);
+        c.lineTo(12, -64);
+        c.lineTo(12, -56);
+        c.closePath();
+        c.fillStyle = '#ffcf5c'; c.fill(); c.stroke();
+        [[-7.6, -58], [0, -61.2], [7.6, -58]].forEach(function (p, i) {
+          c.beginPath(); c.arc(p[0], p[1], 1.8, 0, Math.PI * 2);
+          c.fillStyle = ['#ff6f91', '#8fe1d1', '#7fc8f8'][i]; c.fill();
+        });
       }
     },
 
@@ -368,15 +454,22 @@
       const bh = lines.length * lh + padY * 2 - 3;
       let bx = cx - bw / 2;
       bx = Math.max(6, Math.min(opts.screenW ? opts.screenW - bw - 6 : bx, bx));
-      const by = topY - bh - 10;
+      /* below = 气泡挂在锚点下方（人物太靠上时用），尾巴朝上 */
+      const by = opts.below ? topY + 9 : topY - bh - 10;
 
       c.globalAlpha = opts.fade == null ? 1 : opts.fade;
 
       /* 小尾巴 */
       c.beginPath();
-      c.moveTo(cx - 6, by + bh - 1);
-      c.lineTo(cx + 1, by + bh + 9);
-      c.lineTo(cx + 7, by + bh - 1);
+      if (opts.below) {
+        c.moveTo(cx - 6, by + 1);
+        c.lineTo(cx + 1, by - 9);
+        c.lineTo(cx + 7, by + 1);
+      } else {
+        c.moveTo(cx - 6, by + bh - 1);
+        c.lineTo(cx + 1, by + bh + 9);
+        c.lineTo(cx + 7, by + bh - 1);
+      }
       c.closePath();
       c.fillStyle = '#fff'; c.fill();
       c.strokeStyle = INK; c.lineWidth = 2.2; c.stroke();

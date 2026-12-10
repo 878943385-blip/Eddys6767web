@@ -19,6 +19,7 @@ function norm(row) {
     salt: row.salt,
     hash: row.hash,
     look: row.look,
+    wallet: row.wallet || null,
     token: row.token,
     created: Number(row.created),
     seen: Number(row.seen) || 0
@@ -50,6 +51,9 @@ function openSqlite() {
     created INTEGER NOT NULL,
     seen INTEGER NOT NULL DEFAULT 0
   )`);
+  /* 老库补一列：钱包（金币 / 已购 / 上次领奖日期） */
+  try { db.exec('ALTER TABLE users ADD COLUMN wallet TEXT'); } catch (e) { /* 已经有了 */ }
+
   db.exec(`CREATE TABLE IF NOT EXISTS chats (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -64,6 +68,7 @@ function openSqlite() {
     byId: db.prepare('SELECT * FROM users WHERE id = ?'),
     ins: db.prepare('INSERT INTO users (name, name_lower, salt, hash, look, token, created, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'),
     setLook: db.prepare('UPDATE users SET look = ? WHERE id = ?'),
+    setWallet: db.prepare('UPDATE users SET wallet = ? WHERE id = ?'),
     setToken: db.prepare('UPDATE users SET token = ? WHERE id = ?'),
     dropToken: db.prepare('UPDATE users SET token = NULL WHERE id = ?'),
     touch: db.prepare('UPDATE users SET seen = ? WHERE id = ?'),
@@ -83,6 +88,7 @@ function openSqlite() {
       return norm(q.byId.get(Number(r.lastInsertRowid)));
     },
     setLook(id, look) { q.setLook.run(look, Number(id)); },
+    setWallet(id, wallet) { q.setWallet.run(wallet, Number(id)); },
     setToken(id, token) { q.setToken.run(token, Number(id)); },
     dropToken(id) { q.dropToken.run(Number(id)); },
     touch(id, ts) { q.touch.run(Number(ts), Number(id)); },
@@ -123,7 +129,7 @@ function openJson() {
     create(u) {
       const row = {
         id: data.seq++, name: u.name, nameLower: u.nameLower,
-        salt: u.salt, hash: u.hash, look: u.look,
+        salt: u.salt, hash: u.hash, look: u.look, wallet: null,
         token: u.token, created: u.created, seen: u.seen
       };
       data.users.push(row);
@@ -133,6 +139,10 @@ function openJson() {
     setLook(id, look) {
       const u = this.byId(id);
       if (u) { u.look = look; flush(); }
+    },
+    setWallet(id, wallet) {
+      const u = this.byId(id);
+      if (u) { u.wallet = wallet; flush(); }
     },
     setToken(id, token) {
       const u = this.byId(id);

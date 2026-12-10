@@ -75,7 +75,12 @@
     try { localStorage.setItem(K_USERS, JSON.stringify(o)); }
     catch (e) { throw fail('quota', '浏览器存储写不进去了'); }
   }
-  function pub(u) { return { id: u.id, name: u.name, look: u.look || null }; }
+  function parseWallet(raw) {
+    if (!raw) return null;
+    if (typeof raw === 'object') return raw;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+  function pub(u) { return { id: u.id, name: u.name, look: u.look || null, wallet: parseWallet(u.wallet) }; }
   function newId() { return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function newSalt() { return Math.random().toString(36).slice(2, 10); }
 
@@ -188,6 +193,16 @@
     return { id: hit.user.id, user: pub(hit.user) };
   }
 
+  function localSaveWallet(w) {
+    const hit = userByToken(token);
+    if (!hit) throw fail('no_session', '登录状态失效');
+    const users = readUsers();
+    if (!users[hit.key]) throw fail('no_session', '登录状态失效');
+    users[hit.key].wallet = w;
+    writeUsers(users);
+    return { ok: true, wallet: w };
+  }
+
   function localSaveLook(look) {
     const hit = userByToken(token);
     if (!hit) throw fail('no_session', '登录状态失效');
@@ -247,6 +262,12 @@
       await API.ready();
       if (API.mode === 'server') return post('/api/me', { token: token });
       return localMe();
+    },
+
+    async saveWallet(w) {
+      await API.ready();
+      if (API.mode === 'server') return post('/api/wallet', { token: token, wallet: w });
+      return localSaveWallet(w);
     },
 
     async saveLook(look) {

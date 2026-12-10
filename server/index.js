@@ -97,6 +97,21 @@ function cleanLook(raw) {
   return out;
 }
 
+/* 校验收到的钱包：只有金币、已购清单、上次日期三个字段 */
+function safeWallet(raw) {
+  let w = raw;
+  if (typeof raw === 'string') {
+    try { w = JSON.parse(raw); } catch (e) { w = null; }
+  }
+  if (!w || typeof w !== 'object') return null;
+  const coins = Math.max(0, Math.min(999999, Number(w.coins) | 0));
+  const owned = Array.isArray(w.owned)
+    ? w.owned.filter(function (k) { return typeof k === 'string' && /^(outfit|acc):\d{1,2}$/.test(k); }).slice(0, 200)
+    : [];
+  const lastClaim = (typeof w.lastClaim === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.lastClaim)) ? w.lastClaim : '';
+  return { coins: coins, owned: owned, lastClaim: lastClaim };
+}
+
 function tokenOf(req, body) {
   const h = req.headers['authorization'] || '';
   if (h.toLowerCase().indexOf('bearer ') === 0) return h.slice(7).trim();
@@ -157,7 +172,7 @@ async function handleApi(req, res, url) {
     } catch (e) {
       return send(res, 409, { error: 'name_taken' });
     }
-    return send(res, 200, { token: token, user: { id: String(user.id), name: user.name, look: safeLook(user.look) } });
+    return send(res, 200, { token: token, user: { id: String(user.id), name: user.name, look: safeLook(user.look), wallet: safeWallet(user.wallet) } });
   }
 
   /* 登录 */
@@ -170,14 +185,24 @@ async function handleApi(req, res, url) {
     const token = newToken();
     store.setToken(user.id, token);
     store.touch(user.id, Date.now());
-    return send(res, 200, { token: token, user: { id: String(user.id), name: user.name, look: safeLook(user.look) } });
+    return send(res, 200, { token: token, user: { id: String(user.id), name: user.name, look: safeLook(user.look), wallet: safeWallet(user.wallet) } });
   }
 
   /* 用 token 取回自己 */
   if (route === '/api/me') {
     const user = store.byToken(tokenOf(req, body));
     if (!user) return send(res, 401, { error: 'no_session' });
-    return send(res, 200, { id: String(user.id), user: { id: String(user.id), name: user.name, look: safeLook(user.look) } });
+    return send(res, 200, { id: String(user.id), user: { id: String(user.id), name: user.name, look: safeLook(user.look), wallet: safeWallet(user.wallet) } });
+  }
+
+  /* 保存钱包（金币 / 已购 / 上次领奖） */
+  if (route === '/api/wallet') {
+    const user = store.byToken(tokenOf(req, body));
+    if (!user) return send(res, 401, { error: 'no_session' });
+    const w = safeWallet(body.wallet);
+    if (!w) return send(res, 400, { error: 'bad_wallet' });
+    store.setWallet(user.id, JSON.stringify(w));
+    return send(res, 200, { ok: true, wallet: w });
   }
 
   /* 改形象 */

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffe3ee" data-page-node-id="WMY6PnO7CGvCD4QrTdRKwn" />
 <meta name="description" content="6767 小广场 —— 一个停在同一幕里的四季小镇，登录后你的小人就站在场景里，可以跑、可以跳、可以和大家聊天。" data-page-node-id="lEAXKCh12pEmKmwBYBXVFt" />
 <title>6767 小广场 · 四季小镇</title>
-<link rel="stylesheet" href="assets/css/app.css?v=7" data-page-node-id="kQBoHYOtnmN1lCfizDZpcV" />
+<link rel="stylesheet" href="assets/css/app.css?v=9" data-page-node-id="kQBoHYOtnmN1lCfizDZpcV" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' data-page-node-id="zUzgjvuyyCot8VVmsULtH5"><text y='.9em' font-size='90' data-page-node-id="3G02aw7GGKTtUZrT8FY3R9">🌸</text></svg>" />
 </head>
 <body data-page-node-id="HtFIbJFlnU1jzTLHQoTInf">
@@ -64,9 +64,11 @@
       <div class="chip chip-brand" data-page-node-id="lzwRZi20HQsKgtzrxLfxZL"><i class="dot" data-page-node-id="xtRCp6984sLvsdIlU9PwyI"></i>6767 小广场</div>
       <button class="chip chip-btn" id="seasonChip" title="点击切换季节" data-page-node-id="mE6kZK0R0UKUMWgC0kuPWX">🌸 春天</button>
       <button class="chip chip-btn" id="editLookBtn" data-page-node-id="SVf0PH5T2aBiLQvsvYO73O">改形象</button>
+      <button class="chip chip-btn" id="shopBtn" data-page-node-id="shOpBtn0001">🛒 商城</button>
       <button class="chip chip-btn" id="logoutBtn" title="回到登录页" data-page-node-id="0Yz0dS5iY6S642yUsSKIfE">退出</button>
     </div>
     <div class="hud-right" data-page-node-id="ggDIILhrGLBVdAOe50sDq8">
+      <div class="chip chip-coin" id="coinChip" data-page-node-id="coInChIp001">🪙 0</div>
       <div class="chip" id="onlineChip" data-page-node-id="9u8TuAWXCMEv13692XcDrQ">在线 1 人</div>
       <div class="people" id="peopleList" data-page-node-id="nLLKtsZuJoCKdnw9QCoKIZ"></div>
     </div>
@@ -81,7 +83,7 @@
       </form>
     </div>
     <div class="hud-right" data-page-node-id="NB1VFqfMfUR9AUFNl1NuJn">
-      <div class="hint" id="hint" data-page-node-id="vUhy4cz6wJ28pbT0QCf6q5">A / D 移动 · 空格跳跃（可二段跳）</div>
+      <div class="hint" id="hint" data-page-node-id="vUhy4cz6wJ28pbT0QCf6q5">A / D 移动 · 空格跳跃 · 靠近圣诞老人按 E 领金币</div>
       <div class="pad" id="pad" data-page-node-id="ZPHwQmFDZfsqxCDXebeq9s">
         <button data-k="left" aria-label="左移" data-page-node-id="5BKgpUJZ4ZCaq9gq2z0iMi">◀</button>
         <button data-k="jump" class="pad-jump" aria-label="跳跃" data-page-node-id="udYIK4dHoHevzlDCjPkUFW">跳</button>
@@ -91,14 +93,34 @@
   </div>
 </div>
 
+<!-- ============ 商城 ============ -->
+<section id="shop" class="screen hidden" data-page-node-id="shOpScr0001">
+  <div class="card shop-card" data-page-node-id="shOpCrd0001">
+    <div class="editor-head" data-page-node-id="shOpHd00001">
+      <h2 data-page-node-id="shOpH2X0001">小木屋商城</h2>
+      <p class="tiny" data-page-node-id="shOpTip0001">跳到最顶上的云台找圣诞老人，每天都能领金币</p>
+    </div>
+    <div class="shop-bar" data-page-node-id="shOpBar0001">
+      <span class="shop-coins" id="shopCoins" data-page-node-id="shOpCoin001">🪙 0</span>
+      <span class="tiny" data-page-node-id="shOpBar0002">买过的会一直留在账号里，随时能换回来</span>
+    </div>
+    <div class="shop-body" id="shopBody" data-page-node-id="shOpBdy0001"></div>
+    <div class="editor-actions" data-page-node-id="shOpAct0001">
+      <button class="btn" id="shopClose" data-page-node-id="shOpCls0001">关上</button>
+    </div>
+  </div>
+</section>
+
 <div id="toast" class="toast" data-page-node-id="AeRWfc9ciixJmuLrOfUqmY"></div>
 
-<script src="assets/js/config.js?v=7"></script>
-  <script src="assets/js/avatar.js?v=7"></script>
-<script src="assets/js/scenery.js?v=7"></script>
-<script src="assets/js/actors.js?v=7"></script>
-<script src="assets/js/api.js?v=7"></script>
-  <script src="assets/js/net.js?v=7"></script>
-<script src="assets/js/app.js?v=7"></script>
+<script src="assets/js/config.js?v=9"></script>
+  <script src="assets/js/avatar.js?v=9"></script>
+<script src="assets/js/scenery.js?v=9"></script>
+<script src="assets/js/actors.js?v=9"></script>
+<script src="assets/js/npc.js?v=9"></script>
+<script src="assets/js/shop.js?v=9"></script>
+<script src="assets/js/api.js?v=9"></script>
+  <script src="assets/js/net.js?v=9"></script>
+<script src="assets/js/app.js?v=9"></script>
 </body>
 </html>

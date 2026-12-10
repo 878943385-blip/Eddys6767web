@@ -63,7 +63,8 @@
     { x: 0.405, w: 0.090, off: 298, type: 'bounce' },
     { x: 0.555, w: 0.115, off: 240, type: 'plank' },
     { x: 0.725, w: 0.150, off: 320, type: 'plank' },
-    { x: 0.600, w: 0.078, off: 400, type: 'block' }
+    { x: 0.600, w: 0.078, off: 400, type: 'block' },
+    { x: 0.455, w: 0.290, off: 470, type: 'cloud' }   /* 最顶端：圣诞老人待的云台 */
   ];
 
   function layout(W, H) {
@@ -511,6 +512,26 @@
           c.fill();
           c.globalAlpha = 1;
         }
+      } else if (p.type === 'cloud') {
+        /* 云端台：一团软绵绵的云，圣诞老人站这儿 */
+        const H2 = p.h * 1.75;
+        c.beginPath();
+        c.moveTo(p.x, p.y + H2 * 0.6);
+        c.bezierCurveTo(p.x - p.w * 0.02, p.y + H2 * 0.08, p.x + p.w * 0.09, p.y - H2 * 0.02, p.x + p.w * 0.19, p.y + H2 * 0.16);
+        c.bezierCurveTo(p.x + p.w * 0.23, p.y - H2 * 0.3, p.x + p.w * 0.42, p.y - H2 * 0.32, p.x + p.w * 0.47, p.y + H2 * 0.12);
+        c.bezierCurveTo(p.x + p.w * 0.53, p.y - H2 * 0.24, p.x + p.w * 0.70, p.y - H2 * 0.22, p.x + p.w * 0.75, p.y + H2 * 0.16);
+        c.bezierCurveTo(p.x + p.w * 0.86, p.y + H2 * 0.0, p.x + p.w, p.y + H2 * 0.18, p.x + p.w, p.y + H2 * 0.58);
+        c.quadraticCurveTo(p.x + p.w * 0.55, p.y + H2 * 1.02, p.x, p.y + H2 * 0.6);
+        c.closePath();
+        c.fillStyle = '#ffffff';
+        c.fill(); c.stroke();
+        /* 云底一点冷调阴影 */
+        c.globalAlpha = 0.55;
+        c.fillStyle = '#cfe4f6';
+        c.beginPath();
+        c.ellipse(p.x + p.w * 0.5, p.y + H2 * 0.72, p.w * 0.40, H2 * 0.20, 0, 0, Math.PI * 2);
+        c.fill();
+        c.globalAlpha = 1;
       } else {
         /* 木板 */
         c.fillStyle = '#e5b884';

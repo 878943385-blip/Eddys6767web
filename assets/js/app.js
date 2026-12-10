@@ -20,6 +20,7 @@
   const keys = { left: false, right: false };
   let jumpQueued = false;
   let netAcc = 0, blockCool = 0, hudAcc = 0;
+  let santaSayT = 0, santaSayText = '';
 
   /* ---------------- 小工具 ---------------- */
   let toastTimer = null;
@@ -56,6 +57,8 @@
 
     if (App.me) App.me.resize(App.L);
     App.remotes.forEach((r) => r.resize(App.L));
+    if (window.NPC && NPC.santa) NPC.resize(App.L);
+    else if (window.NPC) NPC.create(App.L);
     if (App.pal) SC.resetParticles(App.L, App.pal);
   }
 
@@ -99,17 +102,29 @@
     ];
     box.innerHTML = rows.map(function (r) {
       const items = r.items.map(function (v, i) {
+        const locked = window.SHOP ? !SHOP.owns(r.key, i) : false;
+        const price = (window.SHOP && locked) ? SHOP.priceOf(r.key, i) : 0;
+        const tipName = (r.key === 'outfit') ? AV.OUTFIT_NAMES[i] : v;
         if (r.kind === 'color') {
-          return '<button class="swatch" data-k="' + r.key + '" data-v="' + i + '" style="background:' + v + '" title="' + i + '"></button>';
+          return '<button class="swatch' + (locked ? ' locked' : '') + '" data-k="' + r.key + '" data-v="' + i +
+            '" style="background:' + v + '" title="' + tipName + (price ? '（🪙 ' + price + '）' : '') + '"></button>';
         }
-        return '<button class="pill" data-k="' + r.key + '" data-v="' + i + '">' + v + '</button>';
+        return '<button class="pill' + (locked ? ' locked' : '') + '" data-k="' + r.key + '" data-v="' + i + '">' +
+          v + (locked && price ? ' 🔒' : '') + '</button>';
       }).join('');
       return '<div class="opt-row"><b>' + r.label + '</b><div class="opt-items">' + items + '</div></div>';
     }).join('');
 
     box.querySelectorAll('button').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        editLook[btn.dataset.k] = parseInt(btn.dataset.v, 10);
+        const k = btn.dataset.k;
+        const v = parseInt(btn.dataset.v, 10);
+        if (window.SHOP && !SHOP.owns(k, v)) {
+          toast('这个还没买，去商城看看');
+          SHOP.open();
+          return;
+        }
+        editLook[k] = v;
         markOptions();
       });
     });
@@ -173,6 +188,29 @@
     App.me.place(App.L, 0.3 + Math.random() * 0.4);
 
     App.remotes.clear();
+
+    /* 云台上的圣诞老人 */
+    if (window.NPC && App.L) NPC.create(App.L);
+
+    /* 钱包与商城 */
+    if (window.SHOP) {
+      SHOP.hooks = {
+        onSave: function (w) {
+          if (App.account) App.account.wallet = w;
+          API.saveWallet(w).catch(function () {});
+        },
+        onEquip: function (k, v) {
+          if (!App.me) return;
+          const next = AV.norm(App.me.look);
+          next[k] = v;
+          App.me.look = next;
+          saveLookToAccount(next);
+          NET.sendLook(next);
+        },
+        onToast: toast
+      };
+      SHOP.load(acc.wallet);
+    }
 
     $('#login').classList.add('hidden');
     $('#editor').classList.add('hidden');
@@ -272,6 +310,27 @@
     SC.burst(actor.cx, actor.y + actor.h, 8);
   }
 
+  /* ---------------- 圣诞老人：每日金币 ---------------- */
+  function tryClaim() {
+    if (!App.me || !window.NPC || !NPC.santa) return;
+    if (!NPC.near(App.me)) {
+      toast('先跳到最上面的云台上，圣诞老人站在那儿');
+      return;
+    }
+    if (!window.SHOP) return;
+    const r = SHOP.claim();
+    if (r.ok) {
+      SC.burst(NPC.cx(), NPC.santa.y + NPC.santa.h * 0.4, 26);
+      toast('🪙 +' + r.got + ' 金币，去商城看看有什么新衣服');
+      santaSayText = '圣诞快乐！明天再来～';
+      santaSayT = 4;
+    } else {
+      toast(r.msg);
+      santaSayText = '今天已经给过你啦';
+      santaSayT = 3;
+    }
+  }
+
   function sendChat(text) {
     text = (text || '').trim();
     if (!text || !App.me) return;
@@ -291,6 +350,10 @@
       else if (k === ' ' || k === 'spacebar' || k === 'w' || k === 'arrowup') {
         e.preventDefault();
         if (!e.repeat) jumpQueued = true;
+      }
+      else if (k === 'e') {
+        e.preventDefault();
+        if (!e.repeat) tryClaim();
       }
     });
     document.addEventListener('keyup', function (e) {
@@ -329,6 +392,7 @@
     if (App.me) App.me.step(dt, App.L, ctl);
 
     App.remotes.forEach(function (r) { r.smooth(dt); });
+    if (santaSayT > 0) santaSayT -= dt;
 
     SC.updateParticles(App.L, App.pal, dt);
 
@@ -355,6 +419,23 @@
   function render(ts) {
     const t = ts / 1000;
     SC.draw(App.ctx, App.L, App.pal, t, App.lastDt);
+
+    /* 云台上的圣诞老人：先画他，小人落在他前面时压住他一点也不奇怪 */
+    if (window.NPC && NPC.santa) {
+      let hint = '';
+      if (santaSayT > 0) {
+        hint = santaSayText;
+      } else if (App.me && NPC.near(App.me)) {
+        const narrow = (window.innerWidth || 900) < 720;
+        hint = (window.SHOP && !SHOP.canClaimToday())
+          ? '今天领过啦'
+          : (narrow ? '点我领金币' : '按 E 领金币');
+      }
+      NPC.draw(App.ctx, t, {
+        hint: hint,
+        canClaim: window.SHOP ? SHOP.canClaimToday() : false
+      });
+    }
 
     const list = [];
     if (App.me) list.push(App.me);
@@ -420,6 +501,29 @@
       });
     });
 
+    /* 商城 */
+    const shopBtn = $('#shopBtn');
+    if (shopBtn) {
+      shopBtn.addEventListener('click', function () {
+        if (!window.SHOP) return;
+        SHOP.open();
+      });
+    }
+    const shopClose = $('#shopClose');
+    if (shopClose) {
+      shopClose.addEventListener('click', function () {
+        if (window.SHOP) SHOP.close();
+      });
+    }
+    if (window.SHOP) SHOP.bindButtons();
+
+    /* 直接点圣诞老人也能领 */
+    App.canvas.addEventListener('pointerdown', function (e) {
+      if (!window.NPC || !NPC.santa) return;
+      const r = App.canvas.getBoundingClientRect();
+      if (NPC.hitTest(e.clientX - r.left, e.clientY - r.top)) tryClaim();
+    });
+
     /* 退出 */
     const logout = $('#logoutBtn');
     if (logout) {
@@ -456,7 +560,7 @@
         const res = await API.login(name, pass);
         API.setToken(res.token);
         btn.disabled = false;
-        enter({ id: res.user.id, name: res.user.name, look: res.user.look });
+        enter({ id: res.user.id, name: res.user.name, look: res.user.look, wallet: res.user.wallet });
         return;
       } catch (err) {
         if (err.code !== 'no_user') {
@@ -486,7 +590,7 @@
       toast('账号已创建，先捏个小人');
       openEditor(res.user.look || look, function (look2) {
         API.saveLook(look2).catch(function () {});
-        enter({ id: res.user.id, name: res.user.name, look: look2 });
+        enter({ id: res.user.id, name: res.user.name, look: look2, wallet: res.user.wallet });
       });
     });
 
@@ -526,7 +630,7 @@
           const d = await API.me();
           if (!d || !d.user) throw new Error('no_user');
           $('#nickInput').value = d.user.name;
-          enter({ id: d.user.id, name: d.user.name, look: d.user.look });
+          enter({ id: d.user.id, name: d.user.name, look: d.user.look, wallet: d.user.wallet });
           setTimeout(function () { toast('欢迎回来，' + d.user.name); }, 600);
           return;
         } catch (e) {
