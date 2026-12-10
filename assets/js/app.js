@@ -517,6 +517,16 @@
     }
     if (window.SHOP) SHOP.bindButtons();
 
+    /* 团队闯关：雷区小队 */
+    const raidBtn = $('#raidBtn');
+    if (raidBtn) {
+      raidBtn.addEventListener('click', function () {
+        if (!App.me) return;
+        if (!window.MINE) return toast('闯关还在加载，稍等一下');
+        MINE.open();
+      });
+    }
+
     /* 直接点圣诞老人也能领 */
     App.canvas.addEventListener('pointerdown', function (e) {
       if (!window.NPC || !NPC.santa) return;
