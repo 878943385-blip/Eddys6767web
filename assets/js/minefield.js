@@ -16,7 +16,7 @@
 
   const CFG = {
     worldW: 3400,        /* 雷区总长（世界坐标） */
-    startX: 200,         /* 出生点 */
+    startX: 258,         /* 出生点 */
     doorX: 3140,         /* 车厢门口 */
     mineFrom: 700,
     mineTo: 2960,
@@ -670,12 +670,12 @@
     /* 地面警戒斜条 */
     c.save();
     c.beginPath();
-    c.rect(150, y, 330, 12);
+    c.rect(236, y, 340, 12);
     c.clip();
-    for (let i = -40; i < 420; i += 32) {
+    for (let i = -40; i < 430; i += 32) {
       c.fillStyle = (Math.floor(i / 32) % 2) ? '#f2c14e' : '#2f2620';
       c.save();
-      c.translate(150 + i, y);
+      c.translate(236 + i, y);
       c.rotate(-0.55);
       c.fillRect(-16, -12, 22, 40);
       c.restore();
@@ -684,7 +684,7 @@
 
     /* 木牌 */
     c.save();
-    c.translate(250, y - 96 * k);
+    c.translate(386, y - 96 * k);
     c.rotate(-0.06);
     c.fillStyle = '#6b4f37';
     c.fillRect(-6 * k, 0, 6 * k, 96 * k);
