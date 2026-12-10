@@ -344,6 +344,7 @@
   function bindInput() {
     document.addEventListener('keydown', function (e) {
       if (isTyping()) return;
+      if (window.MINE && MINE.isOpen()) return;
       const k = e.key.toLowerCase();
       if (k === 'a' || k === 'arrowleft') { keys.left = true; e.preventDefault(); }
       else if (k === 'd' || k === 'arrowright') { keys.right = true; e.preventDefault(); }
@@ -523,6 +524,8 @@
       raidBtn.addEventListener('click', function () {
         if (!App.me) return;
         if (!window.MINE) return toast('闯关还在加载，稍等一下');
+        const tst = $('#toast');
+        if (tst) { tst.classList.remove('show'); tst.textContent = ''; }
         MINE.open();
       });
     }

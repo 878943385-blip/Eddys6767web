@@ -500,6 +500,23 @@ html, body {
   display: block;
 }
 
+.raid-toast {
+  position: absolute; left: 50%; top: calc(60px + env(safe-area-inset-top));
+  transform: translate(-50%, -10px);
+  z-index: 3; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center;
+  max-width: min(86vw, 420px);
+  padding: 9px 20px 10px; border-radius: 15px;
+  background: rgba(18, 14, 27, .8);
+  border: 1px solid rgba(255, 214, 130, .24);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  opacity: 0; transition: opacity .22s ease, transform .22s ease;
+  text-align: center;
+}
+.raid-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.raid-toast b { color: #ffe6a8; font-size: 15.5px; font-weight: 900; letter-spacing: 1.2px; line-height: 1.2; }
+.raid-toast span { color: rgba(255, 255, 255, .62); font-size: 11.5px; margin-top: 3px; line-height: 1.3; }
+
 .raid-hud {
   position: absolute; left: 0; right: 0; top: 0;
   padding: 12px 14px calc(12px + env(safe-area-inset-top));
@@ -561,18 +578,25 @@ html, body {
 
 .raid-heat {
   position: absolute;
-  left: 16px; bottom: calc(96px + env(safe-area-inset-bottom));
-  display: flex; align-items: center; gap: 7px;
+  left: 18px; bottom: calc(196px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 11px 7px;
+  border-radius: 999px;
+  background: rgba(20, 16, 30, .6);
+  border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   pointer-events: none;
 }
 .raid-heat span {
-  font-size: 10.5px; font-weight: 900; letter-spacing: 1px;
-  color: rgba(240, 232, 255, .62);
+  font-size: 10px; font-weight: 900; letter-spacing: 1px;
+  color: rgba(240, 232, 255, .72);
 }
 .raid-heat .bar {
-  width: 96px; height: 7px;
+  width: 104px; height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .16);
   overflow: hidden;
 }
 .raid-heat .bar i {
@@ -592,6 +616,25 @@ html, body {
   pointer-events: none;
 }
 .raid-pad .grp { display: flex; gap: 10px; pointer-events: auto; }
+
+.raid-pad .dpad {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  grid-template-areas:
+    ". up ."
+    "lf . rt"
+    ". down .";
+  gap: 6px;
+}
+.raid-pad .dpad button {
+  width: 52px; height: 48px;
+  font-size: 14px;
+  border-radius: 13px;
+}
+.dpad-up { grid-area: up; }
+.dpad-left { grid-area: lf; }
+.dpad-right { grid-area: rt; }
+.dpad-down { grid-area: down; }
 .raid-pad button {
   width: 64px; height: 58px;
   font-family: var(--font);
@@ -634,6 +677,11 @@ html, body {
   overflow: auto;
 }
 .raid-card-in { animation: raidPop .24s ease-out; }
+.raid-card .card {
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
 @keyframes raidPop {
   from { transform: translateY(10px) scale(.97); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -680,10 +728,15 @@ html, body {
   .raid-hud .chip { font-size: 10.5px; padding: 4px 9px; }
   .raid-hearts { font-size: 14px; letter-spacing: 1px; }
   .raid-track { min-width: 38px; }
-  .raid-heat { left: 12px; bottom: calc(88px + env(safe-area-inset-bottom)); }
-  .raid-heat .bar { width: 74px; }
+  .raid-heat {
+    left: 12px; bottom: calc(180px + env(safe-area-inset-bottom));
+    padding: 5px 9px 6px; gap: 6px;
+  }
+  .raid-heat span { font-size: 9px; }
+  .raid-heat .bar { width: 78px; }
   .raid-pad { padding: 0 12px; }
   .raid-pad button { width: 56px; height: 54px; font-size: 15px; }
+  .raid-pad .dpad button { width: 48px; height: 46px; font-size: 13px; }
   .raid-pad .jump { width: 62px; }
   .raid-pad .scan { font-size: 12.5px; }
   .raid-card .card { padding: 18px 16px; }
@@ -691,5 +744,19 @@ html, body {
   .raid-rules p { font-size: 11.5px; }
 }
 @media (max-height: 460px) {
-  .raid-heat { display: none; }
+  .raid-heat {
+    left: 14px; bottom: auto;
+    top: calc(52px + env(safe-area-inset-top));
+    padding: 4px 8px 5px;
+  }
+  .raid-heat .bar { width: 70px; }
+  .raid-heat span { font-size: 8.5px; }
+}
+@media (max-height: 660px) {
+  .raid-card .brand h1 { font-size: 31px; }
+  .raid-card .brand-sub { font-size: 11.5px; margin-bottom: 8px; }
+  .raid-rules { margin: 8px 0; padding: 8px 10px; }
+  .raid-rules p { font-size: 11px; margin-bottom: 4px; line-height: 1.45; }
+  .raid-stats { margin: 8px 0 2px; }
+  .raid-stats > div { padding: 6px 4px; }
 }

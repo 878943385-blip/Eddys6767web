@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffe3ee" data-page-node-id="WMY6PnO7CGvCD4QrTdRKwn" />
 <meta name="description" content="6767 小广场 —— 一个停在同一幕里的四季小镇，登录后你的小人就站在场景里，可以跑、可以跳、可以和大家聊天。" data-page-node-id="lEAXKCh12pEmKmwBYBXVFt" />
 <title>6767 小广场 · 四季小镇</title>
-<link rel="stylesheet" href="assets/css/app.css?v=13" data-page-node-id="kQBoHYOtnmN1lCfizDZpcV" />
+<link rel="stylesheet" href="assets/css/app.css?v=28" data-page-node-id="kQBoHYOtnmN1lCfizDZpcV" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' data-page-node-id="zUzgjvuyyCot8VVmsULtH5"><text y='.9em' font-size='90' data-page-node-id="3G02aw7GGKTtUZrT8FY3R9">🌸</text></svg>" />
 </head>
 <body data-page-node-id="HtFIbJFlnU1jzTLHQoTInf">
@@ -65,7 +65,7 @@
       <button class="chip chip-btn" id="seasonChip" title="点击切换季节" data-page-node-id="mE6kZK0R0UKUMWgC0kuPWX">🌸 春天</button>
       <button class="chip chip-btn" id="editLookBtn" data-page-node-id="SVf0PH5T2aBiLQvsvYO73O">改形象</button>
       <button class="chip chip-btn" id="shopBtn" data-page-node-id="shOpBtn0001">🛒 商城</button>
-      <button class="chip chip-btn" id="raidBtn" data-page-node-id="raidBtn0001" title="团队闯关 · 雷区小队">🚩 闯关</button>
+      <button class="chip chip-btn" id="raidBtn" data-page-node-id="raidBtn0001" title="机械狂欢 · 雷区（团队闯关）">💣 雷区</button>
       <button class="chip chip-btn" id="logoutBtn" title="回到登录页" data-page-node-id="0Yz0dS5iY6S642yUsSKIfE">退出</button>
     </div>
     <div class="hud-right" data-page-node-id="ggDIILhrGLBVdAOe50sDq8">
@@ -112,9 +112,11 @@
   </div>
 </section>
 
-<!-- ============ 团队闯关：雷区小队 ============ -->
+<!-- ============ 团队闯关：俯视角雷区 ============ -->
 <section id="raid" class="hidden" data-page-node-id="raidScr0001">
   <canvas id="raidStage" data-page-node-id="raidCv00001"></canvas>
+
+  <div class="raid-toast" id="raidToast" data-page-node-id="raidTst0001"></div>
 
   <div class="raid-hud" data-page-node-id="raidHud0001">
     <button class="chip chip-btn" id="raidExit" data-page-node-id="raidExt0001">← 广场</button>
@@ -127,18 +129,19 @@
   </div>
 
   <div class="raid-heat" id="raidHeat" data-page-node-id="raidHet0001">
-    <span>雷达</span>
+    <span>探雷器</span>
     <div class="bar"><i id="raidHeatFill" data-page-node-id="raidHtf0001"></i></div>
   </div>
 
   <div class="raid-pad" id="raidPad" data-page-node-id="raidPad0001">
-    <div class="grp" data-page-node-id="raidPadG001">
-      <button data-k="left" aria-label="后退" data-page-node-id="raidPadL001">◀</button>
-      <button data-k="right" aria-label="前进" data-page-node-id="raidPadR001">▶</button>
+    <div class="grp dpad" data-page-node-id="raidPadG001">
+      <button data-k="up" class="dpad-up" aria-label="前进" data-page-node-id="raidPadU001">▲</button>
+      <button data-k="left" class="dpad-left" aria-label="左移" data-page-node-id="raidPadL001">◀</button>
+      <button data-k="right" class="dpad-right" aria-label="右移" data-page-node-id="raidPadR001">▶</button>
+      <button data-k="down" class="dpad-down" aria-label="后退" data-page-node-id="raidPadD001">▼</button>
     </div>
     <div class="grp" data-page-node-id="raidPadG002">
-      <button data-k="scan" class="scan" aria-label="加速扫描" data-page-node-id="raidPadS001">扫描</button>
-      <button data-k="jump" class="jump" aria-label="全队跳跃" data-page-node-id="raidPadJ001">跳</button>
+      <button data-k="push" class="jump" aria-label="推开队友" data-page-node-id="raidPadP001">推</button>
     </div>
   </div>
 
@@ -147,15 +150,15 @@
 
 <div id="toast" class="toast" data-page-node-id="AeRWfc9ciixJmuLrOfUqmY"></div>
 
-<script src="assets/js/config.js?v=13"></script>
-  <script src="assets/js/avatar.js?v=13"></script>
-<script src="assets/js/scenery.js?v=13"></script>
-<script src="assets/js/actors.js?v=13"></script>
-<script src="assets/js/npc.js?v=13"></script>
-<script src="assets/js/shop.js?v=13"></script>
-<script src="assets/js/minefield.js?v=13"></script>
-<script src="assets/js/api.js?v=13"></script>
-  <script src="assets/js/net.js?v=13"></script>
-<script src="assets/js/app.js?v=13"></script>
+<script src="assets/js/config.js?v=28"></script>
+  <script src="assets/js/avatar.js?v=28"></script>
+<script src="assets/js/scenery.js?v=28"></script>
+<script src="assets/js/actors.js?v=28"></script>
+<script src="assets/js/npc.js?v=28"></script>
+<script src="assets/js/shop.js?v=28"></script>
+<script src="assets/js/minefield.js?v=28"></script>
+<script src="assets/js/api.js?v=28"></script>
+  <script src="assets/js/net.js?v=28"></script>
+<script src="assets/js/app.js?v=28"></script>
 </body>
 </html>
