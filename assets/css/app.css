@@ -150,14 +150,22 @@ html, body {
 }
 
 /* ---------- 形象编辑 ---------- */
-.editor-card { width: min(540px, 94vw); padding: 18px 20px 16px; }
+.editor-card {
+  width: min(540px, 94vw); padding: 18px 20px 16px;
+  display: flex; flex-direction: column;
+  max-height: 92vh; overflow: hidden;
+}
+.editor-head { flex: 0 0 auto; }
 .editor-head h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: 2px; font-weight: 900; }
 .editor-head .tiny { text-align: left; margin: 0; }
 .editor-body {
   display: flex; gap: 14px;
   margin: 12px 0;
-  align-items: flex-start;
+  align-items: stretch;
+  flex: 1 1 auto; min-height: 0; overflow: hidden;
 }
+.preview-wrap { align-self: flex-start; }
+.editor-body > .options { overflow-y: auto; overflow-x: hidden; padding-right: 4px; min-height: 0; }
 .preview-wrap {
   flex: 0 0 122px;
   border: 2.5px dashed #e3cdbf;
@@ -337,6 +345,22 @@ html, body {
 }
 .toast.show { opacity: .95; transform: translate(-50%, 0); }
 
+/* 全服公告：比 toast 更显眼，挂得也久 */
+.annbar {
+  position: fixed; left: 50%; top: 14px;
+  transform: translate(-50%, -24px);
+  background: linear-gradient(135deg, #ff8fab, #ffb26b);
+  color: #4a2418;
+  font-size: 13px; font-weight: 900; letter-spacing: .3px;
+  padding: 10px 20px; border-radius: 999px;
+  border: 2px solid #fff6f2;
+  box-shadow: 0 6px 18px rgba(224, 69, 63, .22);
+  opacity: 0; pointer-events: none;
+  transition: opacity .3s, transform .3s;
+  z-index: 38; max-width: 86vw; text-align: center;
+}
+.annbar.show { opacity: 1; transform: translate(-50%, 0); }
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 720px) {
   .card { padding: 20px 18px; border-radius: 22px; }
@@ -347,6 +371,9 @@ html, body {
   .people { display: none; }
   .hint { display: none; }
   .toast { top: 104px; }
+  /* 手机上顶部两行按钮占满了，公告改到底部操作区上方 */
+  .annbar { top: auto; bottom: 230px; max-width: 88vw; font-size: 12px; padding: 8px 16px; }
+  .annbar.show { transform: translate(-50%, 0); }
 
   /* 底部：聊天占整行，方向键浮在右侧上方 */
   .hud-bottom {

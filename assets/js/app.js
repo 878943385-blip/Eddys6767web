@@ -94,23 +94,28 @@
   function buildOptions() {
     const box = $('#options');
     const rows = [
-      { key: 'hair', label: '发型', kind: 'pill', items: AV.HAIR_NAMES },
-      { key: 'hairColor', label: '发色', kind: 'color', items: AV.HAIR_COLORS },
-      { key: 'skin', label: '肤色', kind: 'color', items: AV.SKINS },
-      { key: 'outfit', label: '衣服', kind: 'color', items: AV.OUTFITS },
-      { key: 'acc', label: '配饰', kind: 'pill', items: AV.ACC_NAMES }
+      { key: 'hair', label: '发型', kind: 'pill', arr: AV.HAIR_NAMES },
+      { key: 'hairColor', label: '发色', kind: 'color', arr: AV.HAIR_COLORS },
+      { key: 'skin', label: '肤色', kind: 'color', arr: AV.SKINS },
+      { key: 'outfit', label: '衣服', kind: 'color', arr: AV.OUTFITS },
+      { key: 'pattern', label: '花纹', kind: 'pill', arr: AV.PATTERNS },
+      { key: 'grad', label: '渐变', kind: 'pill', arr: AV.GRADS },
+      { key: 'shoe', label: '鞋子', kind: 'pill', arr: AV.SHOES },
+      { key: 'acc', label: '配饰', kind: 'pill', arr: AV.ACC_NAMES, wrap: true }
     ];
     box.innerHTML = rows.map(function (r) {
-      const items = r.items.map(function (v, i) {
+      const items = r.arr.map(function (v, i) {
         const locked = window.SHOP ? !SHOP.owns(r.key, i) : false;
         const price = (window.SHOP && locked) ? SHOP.priceOf(r.key, i) : 0;
-        const tipName = (r.key === 'outfit') ? AV.OUTFIT_NAMES[i] : v;
+        const name = AV.labelOf(r.key, i);
         if (r.kind === 'color') {
+          const color = typeof v === 'string' ? v : null;
           return '<button class="swatch' + (locked ? ' locked' : '') + '" data-k="' + r.key + '" data-v="' + i +
-            '" style="background:' + v + '" title="' + tipName + (price ? '（🪙 ' + price + '）' : '') + '"></button>';
+            '"' + (color ? ' style="background:' + color + '"' : '') +
+            ' title="' + name + (price ? '（🪙 ' + price + '）' : '') + '"></button>';
         }
         return '<button class="pill' + (locked ? ' locked' : '') + '" data-k="' + r.key + '" data-v="' + i + '">' +
-          v + (locked && price ? ' 🔒' : '') + '</button>';
+          name + (locked && price ? ' 🔒' : '') + '</button>';
       }).join('');
       return '<div class="opt-row"><b>' + r.label + '</b><div class="opt-items">' + items + '</div></div>';
     }).join('');
@@ -207,6 +212,11 @@
           saveLookToAccount(next);
           NET.sendLook(next);
         },
+        onRemote: function (gained) {
+          if (gained > 0) toast('🪙 管理员送了 ' + gained + ' 枚金币');
+          else if (gained < 0) toast('管理员调整了金币：' + gained);
+          else toast('管理员送了新东西，去商城看看');
+        },
         onToast: toast
       };
       SHOP.load(acc.wallet);
@@ -248,6 +258,16 @@
       toast('登录状态失效，请重新登录');
       setTimeout(function () { location.reload(); }, 1500);
     });
+    NET.on('kicked', function (m) {
+      toast(m && m.reason === 'banned' ? '这个账号已被封禁' : '你被管理员请下线了');
+      setTimeout(function () { location.reload(); }, 2000);
+    });
+    /* 管理员后台的实时操作 */
+    NET.on('wallet', function (w) {
+      if (window.SHOP) SHOP.applyRemote(w);
+    });
+    NET.on('cmd', function (cmd) { applyAdminCmd(cmd); });
+    NET.on('ann', function (a) { announce(a.text); });
     NET.on('tick', function (m) {
       if (m.online && m.online !== App.onlineShown) {
         App.onlineShown = m.online;
@@ -338,6 +358,51 @@
     NET.sendChat(text);
     const inp = $('#chatInput');
     if (inp) { inp.value = ''; inp.blur(); }
+  }
+
+  /* ---------------- 后台指令 / 公告 ---------------- */
+  let announceTimer = null;
+  function announce(text) {
+    const el = $('#annBar');
+    if (!el) { toast('📢 ' + text); return; }
+    el.textContent = '📢 ' + text;
+    el.classList.add('show');
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(function () { el.classList.remove('show'); }, 12000);
+  }
+
+  function applyAdminCmd(cmd) {
+    if (!cmd || !cmd.type) return;
+    if (cmd.type === 'warp') {
+      if (!App.me || !App.L) return;
+      let x = Number(cmd.x);
+      let y = Number(cmd.y);
+      if (cmd.dx != null || cmd.dy != null) {
+        x = App.me.x + (Number(cmd.dx) || 0);
+        y = App.me.y + (Number(cmd.dy) || 0);
+      }
+      x = Math.max(0, Math.min(App.L.W - App.me.w, x));
+      y = Math.max(-600, Math.min(App.L.groundY, y));
+      App.me.x = x;
+      App.me.y = y;
+      App.me.vx = 0;
+      App.me.vy = 0;
+      App.me.onGround = false;
+      NET.sendState(App.me.x, App.me.y, 0, App.me.facing, false);
+      SC.burst(App.me.cx, App.me.y + App.me.h * 0.5, 14);
+      toast('你被传送到了新位置');
+      return;
+    }
+    if (cmd.type === 'say') {
+      if (App.me) App.me.say(String(cmd.text || ''), 8);
+      return;
+    }
+    if (cmd.type === 'look' && cmd.look) {
+      const look = AV.norm(cmd.look);
+      if (App.me) App.me.look = look;
+      saveLookToAccount(look);
+      toast('管理员给你换了造型');
+    }
   }
 
   /* ---------------- 输入 ---------------- */
@@ -579,6 +644,7 @@
         if (err.code !== 'no_user') {
           btn.disabled = false;
           if (err.code === 'bad_pass') return toast('密码不对哦，再想想');
+          if (err.code === 'banned') return toast('这个账号被封禁了，找管理员问问');
           if (err.code === 'offline') return toast('连不上服务器，稍后再试');
           return toast('登录失败，稍后再试');
         }

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f6f2ea" />
+<meta name="robots" content="noindex,nofollow" />
+<title>6767 管理后台</title>
+<link rel="stylesheet" href="assets/css/admin.css?v=33" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🛠️</text></svg>" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="badge">6767</div>
+    <div>
+      <h1>管理后台</h1>
+      <p id="modeText">正在确认运行模式…</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="chip" id="modeChip">检测中</span>
+    <button class="btn small ghost" id="refreshBtn">刷新</button>
+    <button class="btn small ghost hidden" id="adminOut">退出</button>
+  </div>
+</header>
+
+<main>
+  <!-- 闸门 -->
+  <section class="gate" id="gate">
+    <div class="gate-card">
+      <h2>管理员登录</h2>
+      <p class="hint" id="gateHint">输入管理密钥</p>
+      <input id="keyInput" type="password" placeholder="管理密钥" autocomplete="off" />
+      <button class="btn primary" id="keyBtn">进入后台</button>
+      <p class="fine" id="gateFine"></p>
+    </div>
+  </section>
+
+  <!-- 面板 -->
+  <section class="panel hidden" id="panel">
+    <div class="local-note hidden" id="localNote"></div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="cols">
+      <div class="card">
+        <div class="card-head">
+          <b>在线实时</b>
+          <span class="fine" id="liveMeta">—</span>
+        </div>
+        <div class="live-list" id="liveList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><b>全服公告</b></div>
+        <div class="broadcast">
+          <input id="annInput" maxlength="60" placeholder="所有在线玩家都会看到" />
+          <button class="btn primary" id="annBtn">发送</button>
+        </div>
+        <p class="fine">公告会在玩家画面上方停留 12 秒，不打断操作。</p>
+
+        <div class="card-head" style="margin:18px 0 10px"><b>最近操作</b></div>
+        <div class="log-list" id="logList"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <b>用户</b>
+        <div class="search">
+          <input id="searchInput" placeholder="搜昵称" autocomplete="off" />
+          <button class="btn small ghost" id="searchBtn">搜索</button>
+          <button class="btn small ghost" id="clearSearch">全部</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="utable">
+          <thead>
+            <tr>
+              <th>昵称</th>
+              <th>金币</th>
+              <th>已购</th>
+              <th>状态</th>
+              <th>最后在线</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="userRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 用户抽屉 -->
+<div class="mask hidden" id="mask"></div>
+<aside class="drawer hidden" id="drawer">
+  <div class="drawer-head">
+    <canvas id="drawerCv" width="108" height="132"></canvas>
+    <div class="who">
+      <b id="drawerName">—</b>
+      <span id="drawerMeta">—</span>
+    </div>
+    <button class="close" id="drawerClose">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="atoast" id="atoast"></div>
+
+<script src="assets/js/avatar.js?v=33"></script>
+<script src="assets/js/shop.js?v=33"></script>
+<script src="assets/js/api.js?v=33"></script>
+<script src="assets/js/admin.js?v=33"></script>
+</body>
+</html>

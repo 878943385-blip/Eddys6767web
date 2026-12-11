@@ -21,6 +21,8 @@ function norm(row) {
     look: row.look,
     wallet: row.wallet || null,
     token: row.token,
+    banned: Number(row.banned) || 0,
+    note: row.note || '',
     created: Number(row.created),
     seen: Number(row.seen) || 0
   };
@@ -53,6 +55,19 @@ function openSqlite() {
   )`);
   /* 老库补一列：钱包（金币 / 已购 / 上次领奖日期） */
   try { db.exec('ALTER TABLE users ADD COLUMN wallet TEXT'); } catch (e) { /* 已经有了 */ }
+  /* 管理员用的两列：封禁标记、备注 */
+  try { db.exec('ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* 已经有了 */ }
+  try { db.exec('ALTER TABLE users ADD COLUMN note TEXT'); } catch (e) { /* 已经有了 */ }
+
+  /* 操作日志：谁在什么时候动了谁 */
+  db.exec(`CREATE TABLE IF NOT EXISTS admin_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor TEXT NOT NULL,
+    action TEXT NOT NULL,
+    target TEXT,
+    detail TEXT,
+    ts INTEGER NOT NULL
+  )`);
 
   db.exec(`CREATE TABLE IF NOT EXISTS chats (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,7 +90,17 @@ function openSqlite() {
     online: db.prepare('SELECT * FROM users WHERE seen >= ? ORDER BY seen DESC LIMIT 60'),
     insChat: db.prepare('INSERT INTO chats (user_id, name, text, ts) VALUES (?, ?, ?, ?)'),
     chats: db.prepare('SELECT * FROM chats WHERE id > ? ORDER BY id DESC LIMIT 40'),
-    count: db.prepare('SELECT COUNT(*) AS c FROM users')
+    count: db.prepare('SELECT COUNT(*) AS c FROM users'),
+
+    /* 管理后台 */
+    list: db.prepare('SELECT * FROM users ORDER BY seen DESC LIMIT ?'),
+    search: db.prepare("SELECT * FROM users WHERE name_lower LIKE ? ORDER BY seen DESC LIMIT ?"),
+    setPass: db.prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?'),
+    setBanned: db.prepare('UPDATE users SET banned = ?, token = NULL WHERE id = ?'),
+    setNote: db.prepare('UPDATE users SET note = ? WHERE id = ?'),
+    del: db.prepare('DELETE FROM users WHERE id = ?'),
+    insLog: db.prepare('INSERT INTO admin_log (actor, action, target, detail, ts) VALUES (?, ?, ?, ?, ?)'),
+    logs: db.prepare('SELECT * FROM admin_log ORDER BY id DESC LIMIT ?')
   };
 
   return {
@@ -103,6 +128,23 @@ function openSqlite() {
       }).reverse();
     },
     count() { return Number(q.count.get().c); },
+    list(limit, keyword) {
+      const lim = Math.max(1, Math.min(500, Number(limit) || 200));
+      if (keyword) return q.search.all('%' + String(keyword).toLowerCase() + '%', lim).map(norm);
+      return q.list.all(lim).map(norm);
+    },
+    setPass(id, salt, hash) { q.setPass.run(salt, hash, Number(id)); },
+    setBanned(id, banned) { q.setBanned.run(banned ? 1 : 0, Number(id)); },
+    setNote(id, note) { q.setNote.run(String(note || ''), Number(id)); },
+    del(id) { q.del.run(Number(id)); },
+    log(actor, action, target, detail) {
+      q.insLog.run(String(actor), String(action), String(target || ''), String(detail || ''), Date.now());
+    },
+    logs(limit) {
+      return q.logs.all(Math.max(1, Math.min(200, Number(limit) || 60))).map(function (r) {
+        return { id: Number(r.id), actor: r.actor, action: r.action, target: r.target, detail: r.detail, ts: Number(r.ts) };
+      });
+    },
     flush() { /* sqlite 自动落盘 */ }
   };
 }
@@ -110,10 +152,11 @@ function openSqlite() {
 /* ---------------- JSON 兜底 ---------------- */
 function openJson() {
   const file = path.join(DATA_DIR, 'plaza.json');
-  let data = { users: [], chats: [], seq: 1, chatSeq: 1 };
+  let data = { users: [], chats: [], seq: 1, chatSeq: 1, adminLog: [] };
   try {
     data = Object.assign(data, JSON.parse(fs.readFileSync(file, 'utf8')));
   } catch (e) { /* 首次启动 */ }
+  if (!Array.isArray(data.adminLog)) data.adminLog = [];
 
   let dirty = false;
   const flush = function () {
@@ -130,7 +173,8 @@ function openJson() {
       const row = {
         id: data.seq++, name: u.name, nameLower: u.nameLower,
         salt: u.salt, hash: u.hash, look: u.look, wallet: null,
-        token: u.token, created: u.created, seen: u.seen
+        token: u.token, banned: 0, note: '',
+        created: u.created, seen: u.seen
       };
       data.users.push(row);
       flush();
@@ -170,6 +214,47 @@ function openJson() {
       return data.chats.filter(function (c) { return c.id > Number(id); });
     },
     count() { return data.users.length; },
+    list(limit, keyword) {
+      const lim = Math.max(1, Math.min(500, Number(limit) || 200));
+      let arr = data.users.slice();
+      if (keyword) {
+        const k = String(keyword).toLowerCase();
+        arr = arr.filter(function (u) { return u.nameLower.indexOf(k) !== -1; });
+      }
+      arr.sort(function (a, b) { return (b.seen || 0) - (a.seen || 0); });
+      return arr.slice(0, lim).map(function (u) {
+        return {
+          id: u.id, name: u.name, name_lower: u.nameLower,
+          salt: u.salt, hash: u.hash, look: u.look, wallet: u.wallet || null,
+          token: u.token || null, banned: u.banned ? 1 : 0, note: u.note || '',
+          created: u.created, seen: u.seen || 0
+        };
+      });
+    },
+    setPass(id, salt, hash) {
+      const u = this.byId(id);
+      if (u) { u.salt = salt; u.hash = hash; flush(); }
+    },
+    setBanned(id, banned) {
+      const u = this.byId(id);
+      if (u) { u.banned = banned ? 1 : 0; u.token = null; flush(); }
+    },
+    setNote(id, note) {
+      const u = this.byId(id);
+      if (u) { u.note = String(note || ''); flush(); }
+    },
+    del(id) {
+      const i = data.users.findIndex(function (u) { return u.id === Number(id); });
+      if (i >= 0) { data.users.splice(i, 1); flush(); }
+    },
+    log(actor, action, target, detail) {
+      data.adminLog.push({ id: data.adminLog.length + 1, actor: actor, action: action, target: target || '', detail: detail || '', ts: Date.now() });
+      if (data.adminLog.length > 500) data.adminLog.splice(0, data.adminLog.length - 500);
+      flush();
+    },
+    logs(limit) {
+      return data.adminLog.slice(-Math.max(1, Math.min(200, Number(limit) || 60))).reverse();
+    },
     flush() { if (dirty) flush(); }
   };
 }

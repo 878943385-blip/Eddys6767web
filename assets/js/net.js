@@ -21,6 +21,7 @@
     pending: null,
     chatQueue: [],
     since: 0,
+    annSeen: 0,
     timer: null,
     badCount: 0,
     online: 0,
@@ -67,7 +68,7 @@
     /* ================= 服务器模式 ================= */
     async loop() {
       if (!this.running || this.local) return;
-      const body = { since: this.since };
+      const body = { since: this.since, annSeen: this.annSeen || 0 };
       if (this.pending) {
         body.x = this.pending.x;
         body.y = this.pending.y;
@@ -84,6 +85,12 @@
         data = await API.sync(body);
         this.badCount = 0;
       } catch (err) {
+        if (err && (err.code === 'kicked' || err.code === 'banned')) {
+          this.stop();
+          if (global.API) API.clearToken();
+          this.emit('kicked', { reason: err.code });
+          return;
+        }
         if (err && (err.code === 'no_session' || err.status === 401)) {
           this.stop();
           this.emit('lost');
@@ -127,6 +134,12 @@
       });
 
       if (data.me && data.me.look) this.emit('mylook', data.me.look);
+      if (data.me && data.me.wallet) this.emit('wallet', data.me.wallet);
+      if (data.cmd) this.emit('cmd', data.cmd);
+      if (data.ann && data.ann.id > (this.annSeen || 0)) {
+        this.annSeen = data.ann.id;
+        this.emit('ann', data.ann);
+      }
       this.emit('tick', { online: this.online });
     },
 
@@ -139,6 +152,11 @@
       this.pending = null;
       this.chatQueue = [];
       this.online = 1;
+      /* 本机模式没有服务端，公告写在 localStorage 里，进来时先记住已有的，别重放旧的 */
+      try {
+        const a = JSON.parse(localStorage.getItem('sq6767.ann') || 'null');
+        if (a && a.id) this.annSeen = a.id;
+      } catch (e) { /* ignore */ }
 
       if (typeof BroadcastChannel === 'function') {
         try {
@@ -189,6 +207,15 @@
       this.online = this.peers.size + 1;
       if (changed) this.emit('tick', { online: this.online });
 
+      /* 本机后台发的公告 */
+      try {
+        const a = JSON.parse(localStorage.getItem('sq6767.ann') || 'null');
+        if (a && a.text && a.id > (this.annSeen || 0)) {
+          this.annSeen = a.id;
+          this.emit('ann', a);
+        }
+      } catch (e) { /* ignore */ }
+
       if (this.timer) clearTimeout(this.timer);
       this.timer = setTimeout(() => this.localTick(), TICK);
     },
@@ -209,6 +236,17 @@
 
       if (m.t === 'chat') {
         this.emit('chat', { id: Date.now(), name: m.name, text: m.text });
+        return;
+      }
+
+      /* 本机后台下发的指令：按昵称找目标 */
+      if (m.t === 'ctl') {
+        const cmd = m.cmd;
+        const prof = this.profile || {};
+        if (cmd && cmd.name && prof.name &&
+          String(cmd.name).toLowerCase() === String(prof.name).toLowerCase()) {
+          this.emit('cmd', cmd);
+        }
         return;
       }
 
