@@ -1,0 +1,7 @@
+# 容器/云主机构建时不需要的东西
+.git
+.workbuddy
+server/data
+node_modules
+*.log
+.DS_Store

@@ -7,7 +7,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const DATA_DIR = path.join(__dirname, 'data');
+/* 数据目录：默认 server/data；云主机上把 DATA_DIR 指到挂载卷，重启/重新部署才不丢号 */
+const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : path.join(__dirname, 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 function norm(row) {

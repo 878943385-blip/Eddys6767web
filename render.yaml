@@ -1,0 +1,17 @@
+# 一键部署到 Render（https://render.com）
+# 用法：New → Blueprint → 选这个仓库 → Apply，两分钟就有公网地址
+# 注意：免费实例的磁盘是临时的，重新部署会重置数据库；要长期保号请在
+#       Render 加一个 Disk 挂到 /data，并加环境变量 DATA_DIR=/data
+services:
+  - type: web
+    name: plaza-6767
+    runtime: node
+    plan: free
+    buildCommand: ""            # 没有 npm 依赖，不需要装包
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.2
+      - key: ADMIN_KEY
+        generateValue: true     # 自动生成一串随机密钥，后台登录要用它

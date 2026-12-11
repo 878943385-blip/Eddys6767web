@@ -245,6 +245,14 @@ html, body {
 }
 .chip-btn { cursor: pointer; transition: transform .08s, box-shadow .08s; }
 .chip-btn:active { transform: translateY(3px); box-shadow: 0 0 0 rgba(61, 43, 32, .2); }
+/* 没有后端时的「单机」提示：一眼能看出别人看不见自己 */
+.chip-local {
+  cursor: pointer;
+  background: #ffe9c9;
+  border-color: #c98a2e;
+  color: #7a4a11;
+  box-shadow: 0 3px 0 rgba(201, 138, 46, .35);
+}
 .dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--mint);

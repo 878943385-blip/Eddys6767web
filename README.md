@@ -9,6 +9,8 @@
 - **纯静态托管（GitHub Pages，就是线上那个地址）**：账号存在浏览器本地（`localStorage`，密码加盐哈希后存，不存明文）。同一个浏览器关掉再来、隔几天再来，人都还在。
 - **起了 `server/` 那套 Node 服务**：账号自动改存服务器上的 SQLite，换设备、换浏览器登录同一个账号也是同一个小人。
 
+> 右上角的徽章会直接告诉你在哪种模式：**「联机 N 人」** = 所有设备共享一个大广场；**橙色的「单机 · N 人」** = 没有后端，只有这台电脑上的标签页能互相看见。想改成共享大厅看 [部署方式](#-部署方式)。
+
 场景里没有任何机器人，你看到的人都是真的在线的真人。
 
 除了广场，右上角「💣 雷区」还挂着一个**俯视角团队闯关小游戏**（照着《机械狂欢》的地雷阵做的）：四个人各揣一台小范围探雷器，站住不动才扫得出脚边的雷，一边躲雷一边被身后的带刺滚筒追，走到气闸出口才算通关 —— 每天的雷区都不一样（同一天所有人看到的是同一片）。
@@ -70,6 +72,8 @@ node server/index.js          # 或者 npm start
 .
 ├── index.html              # 页面骨架：登录 / 形象编辑 / HUD / canvas
 ├── admin.html              # 管理后台（独立页面，noindex）
+├── Dockerfile              # 后端容器镜像（零依赖，node:22-alpine）
+├── render.yaml             # Render 一键部署蓝图
 ├── package.json            # start 脚本（部署时用）
 ├── server/
 │   ├── index.js            # HTTP 服务：静态文件 + 账号/同步/聊天/管理接口
@@ -229,19 +233,58 @@ ADMIN_KEY=你的密钥 PORT=8080 node server/index.js
 
 ## 🌐 部署方式
 
-**方式一（线上用的这种）：纯静态托管** —— GitHub Pages / Vercel / Netlify / 直接双击本地文件都行。`config.js` 里 `PLAZA_API` 留空，探测不到后端就自动用浏览器本地存储，账号和形象一样留得住。
+先讲一个最容易踩的坑：**「别人在他电脑上登录，我这边看不见」不是 bug，是因为线上是纯静态页面，压根没有后端**。这时页面会自动退到「本机模式」——账号和位置都只在这台浏览器的 `localStorage` / `BroadcastChannel` 里转，所以只有同一台电脑上的标签页能互相看见。HUD 右上角会显示橙色的「单机 · N 人」，鼠标放上去能看到原因。
 
-**方式二：整站由 Node 服务提供** —— 前后端同域，`PLAZA_API` 留空，账号改存服务器 SQLite，任意设备都能登录。
+要变成**共享大厅**（谁在哪儿登录都能互相看见），必须有一个人人访问得到的后端。三种做法，从快到慢：
 
-**方式三：前端在 GitHub Pages，后端放自己服务器** —— 把 `assets/js/config.js` 改成：
+### 方式 A：同一 WiFi 下先用起来（2 分钟）
 
-```js
-window.PLAZA_API = 'https://你的后端地址';
+在自己电脑上起服务，手机 / 另一台电脑用你的内网 IP 打开 —— 前后端同域，直接就是联机。
+
+```bash
+PORT=8080 node server/index.js
+# 查自己的内网 IP：ipconfig getifaddr en0   （Windows: ipconfig）
+# 另一台设备打开 http://192.168.x.x:8080
 ```
 
-后端已开 CORS，这样静态页面也能用同一个服务器数据库。
+适合「先验证一下真的能互相看见」，但它只在一个局域网里有效。
 
-> 本机模式的天然边界：账号跟浏览器绑定。换设备、换浏览器、清掉站点数据，就看不到那台设备上的账号了 —— 这是纯静态托管的限制，要突破就得用方式二或方式三。
+### 方式 B：整站丢到云主机（GitHub Pages 那个地址保持不变，改成连远端）
+
+后端是纯 Node 内置模块、零依赖，可以直接用仓库里的 `Dockerfile`，或者照 `render.yaml` 一键部署：
+
+1. Render → New → Blueprint → 选这个仓库 → Apply（`render.yaml` 已写好，两分钟出地址）
+2. 记下公网地址，例如 `https://plaza-6767.onrender.com`
+3. 把 `assets/js/config.js` 改成：
+
+```js
+window.PLAZA_API = 'https://plaza-6767.onrender.com';
+```
+
+4. commit + push，等 Pages 刷新；这时线上地址一进去就是「联机 N 人」，换任何设备都能看见彼此。
+
+后端已经开了 `Access-Control-Allow-Origin: *`，跨域没问题。
+
+> ⚠️ 两个必须注意的点：
+> - **改密钥**：`ADMIN_KEY` 不设就是 `6767admin`；Render 的 `render.yaml` 用的是 `generateValue`，去 Environment 里看生成的那串。
+> - **保住数据库**：免费实例的磁盘是临时的，重新部署会重置 `plaza.db`（账号全丢）。要长期保留，挂一个持久卷并把 `DATA_DIR` 指过去（容器里默认 `/data`）。
+
+### 方式 C：自己的 VPS / 群晖 / 树莓派
+
+```bash
+ADMIN_KEY=你的密钥 PORT=8080 DATA_DIR=/var/lib/plaza6767 node server/index.js
+```
+
+前面挂 Nginx / Caddy 反代到 443，再把 `PLAZA_API` 指过去即可。Docker 一行：
+
+```bash
+docker build -t plaza6767 . && docker run -d -p 8080:8080 \
+  -e ADMIN_KEY=你的密钥 -v plaza-data:/data --name plaza6767 plaza6767
+```
+
+### 方式 D：纯静态托管（现在线上的样子）
+
+GitHub Pages / Vercel / Netlify / 直接双击本地文件。`PLAZA_API` 留空，探测不到后端就自动用浏览器本地存储。账号和形象一样留得住，**但只有同一台设备上的标签页能互相看见**。
 
 ## 📄 License
 

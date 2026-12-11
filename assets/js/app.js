@@ -303,9 +303,21 @@
   function updateHUD() {
     if (!App.me) return;
     const all = [App.me].concat(Array.from(App.remotes.values()));
-    $('#onlineChip').textContent = '在线 ' + all.length + ' 人';
+    const chip = $('#onlineChip');
+    if (chip) {
+      if (API.mode === 'server') {
+        chip.className = 'chip';
+        chip.textContent = '联机 ' + all.length + ' 人';
+        chip.title = '所有人都在同一个广场，别的设备登录也看得见你';
+      } else {
+        chip.className = 'chip chip-local';
+        chip.textContent = '单机 · ' + all.length + ' 人';
+        chip.title = '没有后端：只有这台电脑上的标签页能互相看见。点一下看怎么改成联机';
+      }
+    }
     if (all.length === 1) {
-      $('#peopleList').innerHTML = '<span class="person empty">广场上还没别人</span>';
+      $('#peopleList').innerHTML = '<span class="person empty">' +
+        (API.mode === 'server' ? '广场上还没别人' : '这台设备上还没别人') + '</span>';
       return;
     }
     $('#peopleList').innerHTML = all.slice(0, 10).map(function (a) {
@@ -602,6 +614,15 @@
       if (NPC.hitTest(e.clientX - r.left, e.clientY - r.top)) tryClaim();
     });
 
+    /* 在线人数 / 模式：单机时点一下给出联机办法 */
+    const onlineChip = $('#onlineChip');
+    if (onlineChip) {
+      onlineChip.addEventListener('click', function () {
+        if (API.mode === 'server') return toast('所有人都在同一个广场里');
+        toast('现在没有后端，只有这台电脑能看见你。起 server/index.js 或部署到云主机后，别人才看得见你');
+      });
+    }
+
     /* 退出 */
     const logout = $('#logoutBtn');
     if (logout) {
@@ -717,9 +738,16 @@
         }
       }
       const ln = API.lastName();
+      /* 登录卡上说清楚账号在哪、别人能不能看见你 */
+      if ($('#loginHint')) {
+        $('#loginHint').textContent = API.mode === 'server'
+          ? '账号存在服务器：换台电脑登录同一个昵称，也能和你在同一个广场里。'
+          : '本机模式：账号和形象都存在这台设备，只有这台电脑上的标签页能互相看见。';
+      }
       if (ln) {
         $('#nickInput').value = ln;
-        $('#loginHint').textContent = '上次是「' + ln + '」，输入密码继续。';
+        $('#loginHint').textContent = '上次是「' + ln + '」，输入密码继续。' +
+          (API.mode === 'server' ? '' : '（本机模式：别人在另一台电脑上看不见你）');
         if (ses) ses.hidden = false;
       } else if (ses) {
         ses.hidden = true;
