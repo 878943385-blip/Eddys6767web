@@ -446,6 +446,8 @@
           return 'server';
         }
       } catch (e) { /* 404 / 501 / 断网 / file:// 都当没有后端 */ }
+      /* 配了远端地址却连不上：记一笔，界面上要说清楚，别让人以为「明明配了却没生效」 */
+      if (BASE) API.remoteDown = true;
       API.mode = 'local';
       return 'local';
     })();
@@ -456,6 +458,7 @@
   const API = {
     base: BASE,
     mode: 'unknown',
+    remoteDown: false,        /* 配了远端地址但连不上 */
     passMin: PASS_MIN,
 
     ready: detect,

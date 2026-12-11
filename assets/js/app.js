@@ -724,6 +724,11 @@
     /* 会话恢复：上次登录过的直接回广场；没会话就把昵称填好，输密码就行 */
     (async function () {
       await API.ready();
+      if (API.remoteDown) {
+        setTimeout(function () {
+          toast('连不上配置的后端 ' + API.base + '，已退回本机模式');
+        }, 800);
+      }
       const ses = $('#switchAccount');
       if (API.hasToken()) {
         try {
